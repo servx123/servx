@@ -44,7 +44,7 @@ export default function CustomersPage() {
   }, [load]);
 
   function setDraft(id: string, patch: Partial<{ points: string; note: string }>) {
-    setDrafts((d) => ({ ...d, [id]: { points: '', note: '', ...d[id], ...patch } }));
+    setDrafts((d) => ({ ...d, [id]: { points: d[id]?.points ?? '', note: d[id]?.note ?? '', ...patch } }));
   }
 
   async function apply(id: string) {
