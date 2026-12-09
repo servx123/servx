@@ -1,0 +1,200 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
+import { canManageRestaurant, getStoredUser } from '@/lib/session';
+
+const ROLES = ['OWNER', 'MANAGER', 'WAITER', 'KITCHEN', 'SUPPORT'] as const;
+type Role = (typeof ROLES)[number];
+
+type Staff = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  isActive: boolean;
+  outlet: { id: string; name: string } | null;
+};
+type Outlet = { id: string; name: string };
+type Notice = { type: 'ok' | 'error'; text: string };
+
+export default function StaffPage() {
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const [outlets, setOutlets] = useState<Outlet[]>([]);
+  const [canEdit, setCanEdit] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const [form, setForm] = useState({ name: '', email: '', role: 'WAITER' as Role, outletId: '' });
+
+  function fail(err: unknown) {
+    setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Something went wrong' });
+  }
+
+  async function load() {
+    const [staffList, outletList] = await Promise.all([
+      apiFetch<Staff[]>('/staff'),
+      apiFetch<Outlet[]>('/outlets'),
+    ]);
+    setStaff(staffList);
+    setOutlets(outletList);
+  }
+
+  useEffect(() => {
+    const user = getStoredUser();
+    setCanEdit(canManageRestaurant(user?.role));
+    setIsOwner(user?.role === 'OWNER');
+    setCurrentUserId(user?.id ?? null);
+    load().catch(fail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const result = await apiFetch<{ staff: Staff; temporaryPassword: string }>('/staff', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          role: form.role,
+          outletId: form.outletId || undefined,
+        }),
+      });
+      setCreated({ email: result.staff.email, password: result.temporaryPassword });
+      setForm({ name: '', email: '', role: 'WAITER', outletId: '' });
+      setNotice({ type: 'ok', text: 'Staff member added.' });
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function updateStaff(id: string, body: Record<string, unknown>) {
+    try {
+      await apiFetch(`/staff/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      setNotice({ type: 'ok', text: 'Staff updated.' });
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  return (
+    <section className="max-w-5xl space-y-8">
+      <div>
+        <h1 className="sv-title">Staff</h1>
+        <p className="sv-subtitle">Add team members, choose their role, and assign them to an outlet.</p>
+      </div>
+
+      {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
+
+      {created && (
+        <div className="sv-light p-5">
+          <p className="sv-heading-light">Share these login details now. The password won&apos;t be shown again.</p>
+          <p className="mt-2 font-mono text-sm text-[#35131f]">
+            Email: {created.email}
+            <br />
+            Temporary password: {created.password}
+          </p>
+          <button onClick={() => setCreated(null)} className="mt-3 text-sm font-medium text-[#b23c59] underline">
+            Got it, hide this
+          </button>
+        </div>
+      )}
+
+      {canEdit && (
+        <form onSubmit={handleCreate} className="sv-kpi grid gap-3 p-5 sm:grid-cols-5">
+          <input
+            required
+            minLength={2}
+            placeholder="Full name"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="sv-input"
+          />
+          <input
+            required
+            type="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="sv-input"
+          />
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })} className="sv-input">
+            {ROLES.filter((r) => r !== 'OWNER' || isOwner).map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+          <select value={form.outletId} onChange={(e) => setForm({ ...form, outletId: e.target.value })} className="sv-input">
+            <option value="">All outlets</option>
+            {outlets.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+          <button className="sv-btn">Add staff</button>
+        </form>
+      )}
+
+      <div className="sv-light p-6">
+        {staff.length === 0 && <p className="text-sm text-[#806a72]">No staff yet.</p>}
+
+        <ul className="sv-divide">
+          {staff.map((member) => {
+            const isSelf = member.id === currentUserId;
+            return (
+              <li key={member.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div className={member.isActive ? '' : 'opacity-50'}>
+                  <p className="font-semibold text-[#35131f]">
+                    {member.name} {isSelf && <span className="text-xs font-normal text-[#806a72]">(you)</span>}
+                  </p>
+                  <p className="text-sm text-[#806a72]">{member.email}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    disabled={!canEdit || isSelf || (member.role === 'OWNER' && !isOwner)}
+                    value={member.role}
+                    onChange={(e) => updateStaff(member.id, { role: e.target.value })}
+                    className="sv-input-light w-auto py-1.5"
+                  >
+                    {ROLES.filter((r) => r !== 'OWNER' || isOwner || member.role === 'OWNER').map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    disabled={!canEdit}
+                    value={member.outlet?.id ?? ''}
+                    onChange={(e) => updateStaff(member.id, { outletId: e.target.value || null })}
+                    className="sv-input-light w-auto py-1.5"
+                  >
+                    <option value="">All outlets</option>
+                    {outlets.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  {canEdit && !isSelf && (
+                    <button onClick={() => updateStaff(member.id, { isActive: !member.isActive })} className="sv-btn sv-btn-outline py-1.5 text-sm">
+                      {member.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}

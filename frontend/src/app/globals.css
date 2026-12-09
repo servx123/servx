@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+  ServX design tokens (v2, matches the dark mockup).
+  Dark burgundy backgrounds, dark raised cards, light text inside cards.
+  Change colours here only; every page reads from these.
+*/
+@theme {
+  /* Brand */
+  --color-holst-darkest: #4b0f1e; /* sidebar, top bar, page background */
+  --color-holst-deep: #6d1d32; /* cards, hover surfaces */
+  --color-holst-wine: #8e2b44; /* primary buttons */
+  --color-holst-raspberry: #b23c59; /* active menu item, selected states */
+  --color-holst-rose: #cc5671; /* chart highlights, icons */
+  --color-holst-blush: #e07a94; /* decorative accents */
+  --color-holst-pale: #f7d6dc; /* soft highlights, light text on dark */
+
+  /* Dashboard surfaces and text */
+  --color-holst-bg: #4b0f1e; /* main background */
+  --color-holst-card: #6d1d32; /* cards and panels (raised, see .bg-holst-card) */
+  --color-holst-border: #8e2b44; /* borders */
+  --color-holst-ink: #fff8f7; /* main text inside cards */
+  --color-holst-muted: #e9b8c3; /* secondary text inside cards */
+
+  /* Premium accents, used sparingly */
+  --color-holst-gold: #d9b77e;
+  --color-holst-gold-soft: #e8cfa8;
+  --color-holst-forest: #263e38;
+
+  /* Status colours. Kept separate from the brand palette. */
+  --color-status-success: #15803d;
+  --color-status-warning: #b45309;
+  --color-status-error: #b91c1c;
+  --color-status-info: #1d4ed8;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-holst-border);
+  }
+
+  body {
+    background: var(--color-holst-darkest);
+    color: var(--color-holst-pale);
+  }
+}
+
+/* 3D raised card: soft top light, drop shadow, faint rim. Used by every dashboard card. */
+.bg-holst-card {
+  background-color: var(--color-holst-card);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 55%);
+  box-shadow:
+    0 14px 28px -10px rgba(0, 0, 0, 0.6),
+    0 4px 8px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(224, 122, 148, 0.16);
+}

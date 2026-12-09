@@ -1,0 +1,23 @@
+import type { Metadata } from 'next';
+import { Manrope, Inter } from 'next/font/google';
+import './globals.css';
+import './theme.css';
+
+// Manrope for headings and large figures, Inter for body, tables and labels.
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', weight: ['600', '700', '800'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+export const metadata: Metadata = {
+  title: 'ServX',
+  description: 'Restaurant customer engagement',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${manrope.variable} ${inter.variable} h-full antialiased`}>
+      <body className="sv-workspace min-h-full flex flex-col" style={{ fontFamily: 'var(--font-inter), sans-serif' }}>
+        {children}
+      </body>
+    </html>
+  );
+}

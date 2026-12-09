@@ -1,0 +1,440 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  OWNER
+  MANAGER
+  WAITER
+  KITCHEN
+  SUPPORT
+}
+
+model Organization {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  slug            String         @unique
+  brandColor      String         @default("#B23C59")
+  logoUrl         String?
+  welcomeMessage  String?
+  googleReviewUrl String?
+  createdAt       DateTime       @default(now())
+  outlets         Outlet[]
+  staff           StaffUser[]
+  tables          Table[]
+  customers       Customer[]
+  menuCategories  MenuCategory[]
+  menuItems       MenuItem[]
+  orders          Order[]
+  waiterRequests  WaiterRequest[]
+  loyaltyEntries  LoyaltyEntry[]
+  feedbacks       Feedback[]
+}
+
+model Outlet {
+  billingSettings Json?
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String         @db.ObjectId
+  name           String
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  staff          StaffUser[]
+  tables         Table[]
+  orders         Order[]
+  waiterRequests WaiterRequest[]
+
+  @@index([organizationId])
+}
+
+model StaffUser {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  outletId       String?      @db.ObjectId
+  email          String       @unique
+  name           String
+  passwordHash   String
+  role           StaffRole    @default(WAITER)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outlet         Outlet?      @relation(fields: [outletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId])
+}
+
+model Table {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String         @db.ObjectId
+  outletId       String         @db.ObjectId
+  name           String
+  isArchived     Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outlet         Outlet         @relation(fields: [outletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  qrTokens       QrToken[]
+  tableSessions  TableSession[]
+
+  @@unique([outletId, name])
+  @@index([organizationId])
+}
+
+// Only a SHA-256 hash of the QR token is stored, never the token itself.
+model QrToken {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  tableId   String    @db.ObjectId
+  tokenHash String    @unique
+  tokenEnc  String?
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  table     Table     @relation(fields: [tableId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tableId])
+}
+
+// A guest identity, shared across all outlets of the same restaurant brand.
+model Customer {
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId   String            @db.ObjectId
+  mobile           String
+  name             String
+  email            String?
+  marketingConsent Boolean           @default(false)
+  // Not unique in MongoDB (missing values would collide). Codes are checked before they are assigned.
+  referralCode     String?
+  referredById     String?           @db.ObjectId
+  createdAt        DateTime          @default(now())
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  referredBy       Customer?         @relation("Referral", fields: [referredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  referrals        Customer[]        @relation("Referral")
+  sessions         CustomerSession[]
+  consents         CustomerConsent[]
+  tableSessions    TableSession[]
+  orders           Order[]
+  loyaltyEntries   LoyaltyEntry[]
+  feedbacks        Feedback[]
+  gameMatchesX     GameMatch[]       @relation("PlayerX")
+  gameMatchesO     GameMatch[]       @relation("PlayerO")
+  sudokuMatches    SudokuMatch[]
+
+  @@unique([organizationId, mobile])
+  @@index([referralCode])
+}
+
+// Keeps a timestamped record of every consent decision.
+model CustomerConsent {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerId String   @db.ObjectId
+  purpose    String
+  granted    Boolean
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([customerId])
+}
+
+model OtpChallenge {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String    @db.ObjectId
+  mobile         String
+  codeHash       String
+  attempts       Int       @default(0)
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, mobile])
+}
+
+model CustomerSession {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerId String   @db.ObjectId
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([customerId])
+}
+
+// A dining session started when a guest scans a table QR and verifies their mobile.
+model TableSession {
+  billSnapshot   Json?
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String          @db.ObjectId
+  outletId       String          @db.ObjectId
+  tableId        String          @db.ObjectId
+  customerId     String?         @db.ObjectId
+  startedAt      DateTime        @default(now())
+  paidAt         DateTime?
+  paymentMethod  String?
+  paidById       String?         @db.ObjectId
+  expiresAt      DateTime
+  table          Table           @relation(fields: [tableId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer       Customer?       @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orders         Order[]
+  waiterRequests WaiterRequest[]
+
+  @@index([tableId])
+  @@index([customerId])
+}
+
+// Menu. Prices are stored in paise (1 rupee = 100 paise) as whole numbers.
+model MenuCategory {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  name           String
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items          MenuItem[]
+
+  @@index([organizationId])
+}
+
+model MenuItem {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  categoryId     String       @db.ObjectId
+  name           String
+  description    String?
+  pricePaise     Int
+  isVeg          Boolean      @default(true)
+  isAvailable    Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category       MenuCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderItems     OrderItem[]
+
+  @@index([organizationId])
+  @@index([categoryId])
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+  REJECTED
+}
+
+// A guest's order for one dining session. Prices are copied from the menu on the server.
+model Order {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  outletId       String       @db.ObjectId
+  tableSessionId String       @db.ObjectId
+  customerId     String       @db.ObjectId
+  idempotencyKey String
+  placedById     String?      @db.ObjectId
+  status         OrderStatus  @default(PENDING)
+  totalPaise     Int
+  note           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outlet         Outlet       @relation(fields: [outletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tableSession   TableSession @relation(fields: [tableSessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items          OrderItem[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([organizationId, outletId, status])
+}
+
+model OrderItem {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  orderId        String    @db.ObjectId
+  menuItemId     String?   @db.ObjectId
+  name           String
+  unitPricePaise Int
+  quantity       Int
+  lineTotalPaise Int
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  menuItem       MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+}
+
+enum AssistType {
+  CALL_WAITER
+  WATER
+  BILL
+  CUTLERY
+  ORDER_REQUEST
+}
+
+enum AssistStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  CANCELLED
+}
+
+// A guest's request for help at their table.
+// openKey is "<tableSessionId>:<type>" while open. When closed it is replaced with "closed:<id>",
+// so only one request per table and type can be open at a time.
+model WaiterRequest {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  outletId       String       @db.ObjectId
+  tableSessionId String       @db.ObjectId
+  type           AssistType
+  status         AssistStatus @default(OPEN)
+  note           String?
+  cart           Json?
+  openKey        String       @unique
+  createdAt      DateTime     @default(now())
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outlet         Outlet       @relation(fields: [outletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tableSession   TableSession @relation(fields: [tableSessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId, outletId, status])
+}
+
+enum LoyaltyReason {
+  REFERRAL
+  ORDER_EARN
+  MANUAL
+  GAME
+}
+
+// Points ledger. Balance = sum of all entries for a customer.
+// orderId is unique, so an order can award points only once.
+// It also holds keys such as "referral:<id>", "game:<id>:<id>" and "adjust:<id>".
+model LoyaltyEntry {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  customerId     String       @db.ObjectId
+  points         Int
+  reason         LoyaltyReason
+  orderId        String       @unique
+  note           String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([customerId])
+}
+
+// Private guest feedback. Every rating is saved, whatever the score.
+model Feedback {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
+  customerId     String       @db.ObjectId
+  rating         Int
+  comment        String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId, createdAt])
+}
+
+enum GameMode {
+  SOLO
+  DUO
+}
+
+enum GameStatus {
+  WAITING
+  ACTIVE
+  FINISHED
+}
+
+// Tic Tac Toe: a guest against the computer (SOLO) or a friend at the same table (DUO).
+// board is 9 characters: X, O, or - for an empty square.
+model GameMatch {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String     @db.ObjectId
+  tableId        String     @db.ObjectId
+  code           String     @unique
+  mode           GameMode
+  difficulty     String     @default("HARD")
+  status         GameStatus @default(WAITING)
+  board          String     @default("---------")
+  turn           String     @default("X")
+  winner         String?
+  playerXId      String     @db.ObjectId
+  playerOId      String?    @db.ObjectId
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  playerX        Customer   @relation("PlayerX", fields: [playerXId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  playerO        Customer?  @relation("PlayerO", fields: [playerOId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tableId, status])
+}
+
+enum AutomationTrigger {
+  ORDER_SERVED
+  WIN_BACK
+}
+
+// One rule per trigger per restaurant. body may use {name} and {restaurant}.
+model AutomationRule {
+  id             String              @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String              @db.ObjectId
+  trigger        AutomationTrigger
+  name           String
+  body           String
+  enabled        Boolean             @default(true)
+  cooldownDays   Int                 @default(7)
+  createdAt      DateTime            @default(now())
+  messages       AutomationMessage[]
+
+  @@unique([organizationId, trigger])
+}
+
+// Messages are logged here. Nothing is sent by SMS or WhatsApp until a provider is connected.
+model AutomationMessage {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String         @db.ObjectId
+  ruleId         String         @db.ObjectId
+  customerId     String         @db.ObjectId
+  body           String
+  createdAt      DateTime       @default(now())
+  rule           AutomationRule @relation(fields: [ruleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId, createdAt])
+  @@index([customerId, ruleId, createdAt])
+}
+
+// Sudoku: a solo puzzle played at a table. puzzle and solution are 81 digits, where 0 means empty.
+model SudokuMatch {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String   @db.ObjectId
+  tableId        String   @db.ObjectId
+  customerId     String   @db.ObjectId
+  difficulty     String
+  puzzle         String
+  solution       String
+  board          String
+  mistakes       Int      @default(0)
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([customerId, status])
+}
+
+model AuditLog {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String   @db.ObjectId
+  outletId       String?  @db.ObjectId
+  actorId        String?  @db.ObjectId
+  action         String
+  target         String?
+  detail         Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}

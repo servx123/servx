@@ -1,0 +1,292 @@
+/* ServX design system: shared across customer-facing and staff screens.
+   Imported once from app/layout.tsx. Change colours here, not in pages. */
+
+:root {
+  --sidebar-bg: #280a14;
+  --sidebar-secondary: #35101d;
+  --workspace-bg: #4b0f1e;
+  --workspace-deep: #3a0b18;
+  --workspace-highlight: #6d1d32;
+  --card-dark: #6d1d32;
+  --card-dark-hover: #7b2640;
+  --card-icon-bg: #8e2b44;
+  --brand-berry: #8e2b44;
+  --brand-rose: #b23c59;
+  --brand-dusty-pink: #cc5671;
+  --brand-soft-rose: #e07a94;
+  --brand-blush: #f7d6dc;
+  --surface-white: #ffffff;
+  --surface-warm: #fff8f7;
+  --surface-blush: #fcefF2;
+  --surface-border: #f0dde2;
+  --text-on-light: #35131f;
+  --text-on-light-secondary: #806a72;
+  --text-muted: #a18b92;
+  --accent-champagne: #d9b77e;
+  --accent-soft-champagne: #e8cfa8;
+  --status-success: #16a34a;
+  --status-danger: #dc2626;
+}
+
+/* Components sit in a layer so Tailwind utilities (text size, spacing) can still override them. */
+@layer components {
+
+/* Canvas: deep burgundy with a restrained rose glow */
+.sv-workspace {
+  background: linear-gradient(135deg, #3a0b18 0%, #4b0f1e 50%, #5a172b 100%);
+  color: #ffffff;
+  min-height: 100%;
+}
+.sv-workspace::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 78% 8%, rgba(224, 122, 148, 0.12), transparent 42%);
+}
+
+/* Sidebar */
+.sv-sidebar {
+  background: #280a14;
+  border-right: 1px solid #4b0f1e;
+}
+
+/* Dark KPI / feature cards sitting on the canvas */
+.sv-kpi {
+  background: #6d1d32;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  box-shadow: 0 6px 22px rgba(20, 0, 8, 0.18);
+  color: #ffffff;
+}
+.sv-kpi:hover {
+  background: #7b2640;
+}
+.sv-kpi-icon {
+  background: #8e2b44;
+}
+
+/* Light floating cards: analytics, tables, guest content panels */
+.sv-light {
+  background: linear-gradient(180deg, #f8d3dd 0%, #eeb6c6 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgba(20, 0, 8, 0.16);
+  color: #35131f;
+}
+
+/* Blush card for menu items and tiles on the canvas */
+.sv-blush {
+  background: linear-gradient(180deg, #eeb6c6 0%, #e4a3b5 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(20, 0, 8, 0.14);
+  color: #35131f;
+}
+
+/* Promotional / hero: burgundy to rose gradient */
+.sv-promo {
+  background: linear-gradient(120deg, #4b0f1e, #8e2b44, #b23c59);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgba(20, 0, 8, 0.2);
+  color: #ffffff;
+}
+
+/* Buttons */
+.sv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #b23c59;
+  box-shadow: 0 6px 16px -6px rgba(20, 0, 8, 0.5);
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.sv-btn:hover {
+  background: #cc5671;
+}
+.sv-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sv-btn-wine {
+  background: #8e2b44;
+}
+.sv-btn-wine:hover {
+  background: #b23c59;
+}
+.sv-btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid #8e2b44;
+  color: #f7d6dc;
+}
+.sv-btn-ghost:hover {
+  background: #35101d;
+}
+.sv-btn-light {
+  background: #8e2b44;
+  color: #ffffff;
+}
+.sv-btn-light:hover {
+  background: #b23c59;
+}
+.sv-btn-outline {
+  background: #fff8f7;
+  box-shadow: none;
+  border: 1px solid #8e2b44;
+  color: #8e2b44;
+}
+.sv-btn-outline:hover {
+  background: #fcefF2;
+}
+
+/* Inputs */
+.sv-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #8e2b44;
+  background: #35101d;
+  color: #ffffff;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+}
+.sv-input::placeholder {
+  color: #a18b92;
+}
+.sv-input:focus {
+  outline: none;
+  border-color: #e07a94;
+}
+.sv-input:disabled {
+  opacity: 0.6;
+}
+.sv-input-light {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #f0dde2;
+  background: #fff8f7;
+  color: #35131f;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+}
+.sv-input-light::placeholder {
+  color: #a18b92;
+}
+.sv-input-light:focus {
+  outline: none;
+  border-color: #b23c59;
+}
+.sv-input-light:disabled {
+  opacity: 0.6;
+}
+
+/* Chips and pills */
+.sv-chip {
+  border-radius: 999px;
+  border: 1px solid #8e2b44;
+  color: #f7d6dc;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8125rem;
+  transition: background 0.15s ease;
+}
+.sv-chip:hover {
+  background: #35101d;
+}
+.sv-chip-on {
+  background: #b23c59;
+  border-color: #b23c59;
+  color: #ffffff;
+}
+.sv-champagne {
+  background: linear-gradient(120deg, #d9b77e, #e8cfa8);
+  color: #4b0f1e;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Text helpers */
+.sv-title {
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 700;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+.sv-subtitle {
+  font-size: 14px;
+  color: #e7b9c5;
+}
+.sv-heading-light {
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  color: #35131f;
+}
+.sv-desc-light {
+  font-size: 13px;
+  color: #806a72;
+}
+.sv-error {
+  border-radius: 12px;
+  border: 1px solid #e07a94;
+  background: rgba(40, 10, 20, 0.6);
+  color: #f7d6dc;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+}
+.sv-ok {
+  border-radius: 12px;
+  border: 1px solid #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  color: #f7d6dc;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+}
+
+/* Light table (staff lists) */
+.sv-table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+.sv-table th {
+  background: #fcefF2;
+  color: #8e2b44;
+  font-weight: 600;
+  padding: 0.75rem;
+}
+.sv-table td {
+  border-top: 1px solid #f0dde2;
+  padding: 0.75rem;
+  color: #35131f;
+  vertical-align: top;
+}
+
+/* Pale divider lists on light cards */
+.sv-divide > * + * {
+  border-top: 1px solid #f0dde2;
+}
+
+/* Manrope headings and large figures on dark surfaces */
+.sv-heading {
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  color: #ffffff;
+}
+.sv-num {
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 700;
+  line-height: 1;
+}
+
+}
