@@ -1,4 +1,5 @@
 'use client';
+import { Suspense } from 'react';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -40,7 +41,7 @@ function errorText(err: unknown) {
   return err instanceof Error ? err.message : 'Something went wrong';
 }
 
-export default function GuestEntryPage() {
+function GuestEntryContent() {
   const params = useParams<{ token: string }>();
   const token = params.token;
 
@@ -351,4 +352,12 @@ function Feedback({ error, info }: { error: string | null; info: string | null }
   if (error) return <p className="sv-error">{error}</p>;
   if (info) return <p className="text-sm text-[#806a72]">{info}</p>;
   return null;
+}
+
+export default function GuestEntryPage() {
+  return (
+    <Suspense fallback={null}>
+      <GuestEntryContent />
+    </Suspense>
+  );
 }
