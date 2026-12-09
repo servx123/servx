@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useStaffLive } from '@/lib/live';
 
 type BillLine = { label: string; amountPaise: number };
 type Bill = {
@@ -43,6 +44,8 @@ export default function BillsPage() {
       })
       .catch((e: Error) => setError(e.message));
   }, []);
+
+  useStaffLive(load);
 
   useEffect(() => {
     load();

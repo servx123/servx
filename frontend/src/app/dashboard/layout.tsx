@@ -98,7 +98,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
   }, [ready]);
 
-  function logout() {
+  async function logout() {
+    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => null);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     router.replace('/login');

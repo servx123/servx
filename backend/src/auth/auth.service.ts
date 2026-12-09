@@ -1,14 +1,28 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { StaffRole, StaffUser } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RegisterDto } from './dto/register.dto';
 
 // After this many failed sign-ins for one email, that email is locked for a while.
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 
+// New restaurant sign-ups allowed per network address per hour.
+const SIGNUP_MAX_PER_HOUR = 5;
+const HOUR_MS = 60 * 60_000;
+
 type AttemptState = { failures: number; lockedUntil: number };
 const attempts = new Map<string, AttemptState>();
+const signups = new Map<string, number[]>();
 
 function normalise(email: string) {
   return email.trim().toLowerCase();
@@ -31,7 +45,10 @@ export class AuthService {
       );
     }
 
-    const user = await this.prisma.staffUser.findUnique({ where: { email } });
+    // Accept the stored email in either case, so accounts saved before normalising still work.
+    const user = await this.prisma.staffUser.findFirst({
+      where: { email: { in: [key, email.trim()] } },
+    });
 
     // Same error for unknown email, wrong password or inactive account,
     // so the response doesn't reveal which accounts exist.
@@ -47,7 +64,43 @@ export class AuthService {
     }
 
     attempts.delete(key);
+    return this.issueSession(user);
+  }
 
+  // Self sign-up: creates a restaurant, its main outlet and the owner login in one step.
+  async register(dto: RegisterDto, ip: string) {
+    this.checkSignupLimit(ip);
+
+    const email = normalise(dto.email);
+    const taken = await this.prisma.staffUser.findFirst({
+      where: { email: { in: [email, dto.email.trim()] } },
+    });
+    if (taken) {
+      throw new ConflictException('An account with this email already exists. Sign in instead.');
+    }
+
+    const restaurantName = dto.restaurantName.trim();
+    const organization = await this.prisma.organization.create({
+      data: {
+        name: restaurantName,
+        slug: await this.uniqueSlug(restaurantName),
+        outlets: { create: { name: 'Main outlet' } },
+        staff: {
+          create: {
+            name: dto.name.trim(),
+            email,
+            passwordHash: await bcrypt.hash(dto.password, 10),
+            role: StaffRole.OWNER,
+          },
+        },
+      },
+      include: { staff: true },
+    });
+
+    return this.issueSession(organization.staff[0]);
+  }
+
+  private async issueSession(user: StaffUser) {
     // outletId is included so the server can limit outlet-level staff to their own outlet.
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
@@ -67,6 +120,35 @@ export class AuthService {
         outletId: user.outletId ?? null,
       },
     };
+  }
+
+  private async uniqueSlug(name: string) {
+    const base =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'restaurant';
+
+    for (let i = 0; i < 5; i++) {
+      const slug = `${base}-${randomBytes(3).toString('hex')}`;
+      const taken = await this.prisma.organization.findUnique({ where: { slug } });
+      if (!taken) return slug;
+    }
+    throw new ConflictException('Could not create the restaurant. Please try again.');
+  }
+
+  private checkSignupLimit(ip: string) {
+    const now = Date.now();
+    const recent = (signups.get(ip) ?? []).filter((t) => now - t < HOUR_MS);
+    if (recent.length >= SIGNUP_MAX_PER_HOUR) {
+      throw new HttpException(
+        'Too many sign-ups from this network. Try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    recent.push(now);
+    signups.set(ip, recent);
   }
 
   private recordFailure(key: string) {

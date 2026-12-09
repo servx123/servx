@@ -1,18 +1,18 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+// Kept only so old values can be cleared on sign-out. Staff sign-in no longer uses it.
 export const TOKEN_KEY = 'servx_token';
 export const USER_KEY = 'servx_user';
 
-// Small wrapper around fetch: adds the API base URL and the login token,
-// and turns error responses into readable Error objects.
+// Small wrapper around fetch. Staff sign-in lives in an HTTP-only cookie, which is sent
+// with every request. The X-Requested-With header is required for changes (CSRF protection).
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
-
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'X-Requested-With': 'servx',
       ...options.headers,
     },
   });

@@ -126,9 +126,14 @@ export default function GuestMenuPage() {
     <main className="mx-auto max-w-md space-y-6 p-4 pb-72">
       <div className="flex items-center justify-between">
         <GuestHomeLink />
-        <Link href="/history" className="text-sm text-[#e07a94] underline">
-          My orders
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/history" className="text-sm text-[#e07a94] underline">
+            My orders
+          </Link>
+          <Link href="/bill" className="text-sm text-[#e07a94] underline">
+            My bill
+          </Link>
+        </div>
       </div>
 
       <div className="sv-light p-5">

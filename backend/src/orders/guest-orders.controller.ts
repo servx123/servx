@@ -26,6 +26,11 @@ export class GuestOrdersController {
     return this.orders.guestHistory(req.customer.customerId);
   }
 
+  @Get('bill')
+  bill(@Req() req: GuestRequest) {
+    return this.orders.guestBill(req.customer.customerId);
+  }
+
   @Get('orders/history/export')
   async exportHistory(@Req() req: GuestRequest, @Res() res: Response) {
     const csv = await this.orders.guestHistoryCsv(req.customer.customerId);

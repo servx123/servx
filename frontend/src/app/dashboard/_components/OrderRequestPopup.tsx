@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useStaffLive } from '@/lib/live';
 
 type Row = {
   id: string;
@@ -17,6 +18,8 @@ type Row = {
 export function OrderRequestPopup() {
   const seen = useRef<Set<string> | null>(null);
   const [incoming, setIncoming] = useState<Row | null>(null);
+  const checkRef = useRef<() => void>(() => {});
+  useStaffLive(() => checkRef.current());
 
   useEffect(() => {
     let alive = true;
@@ -33,6 +36,7 @@ export function OrderRequestPopup() {
           if (alive && fresh) setIncoming(fresh);
         })
         .catch(() => {});
+    checkRef.current = check;
     check();
     const timer = setInterval(check, 10000);
     return () => {

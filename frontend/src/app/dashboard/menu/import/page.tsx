@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { apiFetch, TOKEN_KEY } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 type EditItem = { key: number; name: string; price: string; isVeg: boolean };
 type EditCategory = { key: number; name: string; items: EditItem[] };
@@ -33,10 +33,10 @@ export default function MenuImportPage() {
     try {
       const form = new FormData();
       form.append('file', file);
-      const token = localStorage.getItem(TOKEN_KEY);
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/menu/import`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'servx' },
         body: form,
       });
       const data = await res.json();

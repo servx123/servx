@@ -14,6 +14,7 @@ import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { StaffOrderDto } from './dto/staff-order.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { OrdersService } from './orders.service';
@@ -24,7 +25,10 @@ type StaffRequest = { user: { sub: string; orgId: string; outletId?: string | nu
 @Controller('orders')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
 
   // Any signed-in staff can see open orders for their outlet.
   @Get()
@@ -34,6 +38,7 @@ export class OrdersController {
 
   // Tables with a guest seated, for the order screen.
   @Get('tables')
+  @Roles('OWNER', 'MANAGER', 'WAITER')
   seated(@Req() req: StaffRequest) {
     return this.orders.staffTables(req.user);
   }
@@ -41,11 +46,14 @@ export class OrdersController {
   // A waiter places the order for the guest at the table.
   @Post()
   @Roles('OWNER', 'MANAGER', 'WAITER')
-  place(@Req() req: StaffRequest, @Body() dto: StaffOrderDto) {
-    return this.orders.placeStaffOrder(req.user, req.user.sub, dto);
+  async place(@Req() req: StaffRequest, @Body() dto: StaffOrderDto) {
+    const result = await this.orders.placeStaffOrder(req.user, req.user.sub, dto);
+    this.realtime.notify(req.user.orgId);
+    return result;
   }
 
   @Get('history')
+  @Roles('OWNER', 'MANAGER', 'WAITER')
   history(
     @Req() req: StaffRequest,
     @Query('tableId') tableId?: string,
@@ -56,6 +64,7 @@ export class OrdersController {
   }
 
   @Get('history/export')
+  @Roles('OWNER', 'MANAGER', 'WAITER')
   async exportHistory(
     @Req() req: StaffRequest,
     @Res() res: Response,
@@ -71,12 +80,15 @@ export class OrdersController {
 
   @Patch(':id/status')
   @Roles('OWNER', 'MANAGER', 'WAITER', 'KITCHEN')
-  setStatus(@Req() req: StaffRequest, @Param('id') id: string, @Body() dto: UpdateStatusDto) {
-    return this.orders.setStatus(req.user, id, dto.status);
+  async setStatus(@Req() req: StaffRequest, @Param('id') id: string, @Body() dto: UpdateStatusDto) {
+    const result = await this.orders.setStatus(req.user, id, dto.status);
+    this.realtime.notify(req.user.orgId);
+    return result;
   }
 
   // Tables with a guest still seated, and their food total so far. An estimate only.
   @Get('bills')
+  @Roles('OWNER', 'MANAGER', 'WAITER')
   bills(@Req() req: StaffRequest, @Query('outletId') outletId?: string) {
     return this.orders.openBills(req.user, outletId);
   }
@@ -84,12 +96,14 @@ export class OrdersController {
   // The waiter confirms payment, which happens outside the app.
   @Post('bills/:sessionId/paid')
   @Roles('OWNER', 'MANAGER', 'WAITER')
-  billPaid(
+  async billPaid(
     @Req() req: StaffRequest,
     @Param('sessionId') sessionId: string,
     @Body() body: { method: string },
   ) {
-    return this.orders.markBillPaid(req.user, req.user.sub, sessionId, body?.method ?? '');
+    const result = await this.orders.markBillPaid(req.user, req.user.sub, sessionId, body?.method ?? '');
+    this.realtime.notify(req.user.orgId);
+    return result;
   }
 
   // Owner or manager reads the billing setup for an outlet.

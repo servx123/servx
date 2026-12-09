@@ -15,6 +15,7 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { OutletsModule } from './outlets/outlets.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PublicModule } from './public/public.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { StaffModule } from './staff/staff.module';
 import { TablesModule } from './tables/tables.module';
 
@@ -22,6 +23,7 @@ import { TablesModule } from './tables/tables.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    RealtimeModule,
     HealthModule,
     AuthModule,
     OutletsModule,

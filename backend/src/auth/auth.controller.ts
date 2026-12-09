@@ -1,15 +1,50 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
+import { clearSessionCookie, setSessionCookie } from './cookie.util';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+
+type RequestLike = {
+  ip?: string;
+  headers: Record<string, string | string[] | undefined>;
+};
+
+// Behind Render's proxy the first forwarded address is the real visitor.
+function clientIp(req: RequestLike): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  return first?.split(',')[0].trim() || req.ip || 'unknown';
+}
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // The token goes into an HTTP-only cookie. The response body carries only the user.
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto.email, dto.password);
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const { accessToken, user } = await this.auth.login(dto.email, dto.password);
+    setSessionCookie(res, accessToken);
+    return { user };
+  }
+
+  @Post('register')
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() req: RequestLike,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { accessToken, user } = await this.auth.register(dto, clientIp(req));
+    setSessionCookie(res, accessToken);
+    return { user };
+  }
+
+  @Post('logout')
+  logout(@Res({ passthrough: true }) res: Response) {
+    clearSessionCookie(res);
+    return { ok: true };
   }
 
   @Get('me')

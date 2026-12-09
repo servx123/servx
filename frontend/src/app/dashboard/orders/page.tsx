@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useStaffLive } from '@/lib/live';
 
 type StaffOrder = {
   id: string;
@@ -46,6 +47,8 @@ export default function OrdersPage() {
       })
       .catch((e: Error) => setError(e.message));
   }, []);
+
+  useStaffLive(load);
 
   useEffect(() => {
     load();

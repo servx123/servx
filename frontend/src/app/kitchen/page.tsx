@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch, TOKEN_KEY, USER_KEY } from '@/lib/api';
 import { getStoredUser } from '@/lib/session';
+import { useStaffLive } from '@/lib/live';
 
 type KitchenOrder = {
   id: string;
@@ -58,6 +59,8 @@ export default function KitchenPage() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  useStaffLive(load);
+
   useEffect(() => {
     if (!ready) return;
     load();
@@ -87,7 +90,8 @@ export default function KitchenPage() {
     }
   }
 
-  function signOut() {
+  async function signOut() {
+    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => null);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     router.replace('/login');
