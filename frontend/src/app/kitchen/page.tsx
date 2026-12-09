@@ -36,7 +36,7 @@ export default function KitchenPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -62,6 +62,7 @@ export default function KitchenPage() {
     if (!ready) return;
     load();
     const refresh = setInterval(load, 10000);
+    setNow(Date.now());
     const clock = setInterval(() => setNow(Date.now()), 30000);
     return () => {
       clearInterval(refresh);
