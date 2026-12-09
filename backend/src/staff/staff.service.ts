@@ -16,6 +16,7 @@ type Actor = { sub: string; orgId: string; role: string };
 const STAFF_SELECT = {
   id: true,
   name: true,
+  username: true,
   email: true,
   role: true,
   isActive: true,
@@ -39,9 +40,14 @@ export class StaffService {
     this.assertCanAssignRole(actor, dto.role);
     await this.assertOutletBelongs(actor.orgId, dto.outletId);
 
-    const existing = await this.prisma.staffUser.findUnique({ where: { email: dto.email } });
+    const username = dto.username.trim().toLowerCase();
+
+    // Login accepts a username or an email, so a username must not match either one already in use.
+    const existing = await this.prisma.staffUser.findFirst({
+      where: { OR: [{ username }, { email: username }] },
+    });
     if (existing) {
-      throw new ConflictException('A staff member with this email already exists');
+      throw new ConflictException('That username is already taken');
     }
 
     // Temporary password, shown once. Email invites come in a later phase.
@@ -50,8 +56,9 @@ export class StaffService {
     const staff = await this.prisma.staffUser.create({
       data: {
         organizationId: actor.orgId,
-        name: dto.name,
-        email: dto.email,
+        name: dto.name.trim(),
+        username,
+        email: dto.email?.trim().toLowerCase() || null,
         role: dto.role,
         outletId: dto.outletId ?? null,
         passwordHash: await bcrypt.hash(temporaryPassword, 10),

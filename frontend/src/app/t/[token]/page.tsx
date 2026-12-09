@@ -173,49 +173,19 @@ function Register({
   token: string;
   onRegistered: (session: GuestSession) => void;
 }) {
-  const [step, setStep] = useState<'mobile' | 'code'>('mobile');
-  const [mobile, setMobile] = useState('');
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [phone, setPhone] = useState('+91 ');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
-  async function requestCode(event: FormEvent<HTMLFormElement>) {
+  async function checkIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await apiFetch('/public/otp/request', {
+      const result = await apiFetch<VerifyResponse>('/public/checkin', {
         method: 'POST',
-        body: JSON.stringify({ token, mobile }),
-      });
-      setStep('code');
-      setInfo('We sent a 6-digit code to your number.');
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await apiFetch<VerifyResponse>('/public/otp/verify', {
-        method: 'POST',
-        body: JSON.stringify({
-          token,
-          mobile,
-          code,
-          name: name || undefined,
-          email: email || undefined,
-          marketingConsent,
-        }),
+        body: JSON.stringify({ token, firstName, phone }),
       });
       onRegistered({
         token: result.customerToken,
@@ -232,83 +202,40 @@ function Register({
   return (
     <div className="sv-light p-6">
       <h2 className="sv-heading-light">Welcome! Let&apos;s get you started</h2>
-      <p className="sv-desc-light mt-1">
-        Verify your mobile number to see the menu, request service and earn rewards.
-      </p>
+      <p className="sv-desc-light mt-1">Tell us your name and mobile number to see the menu and request service.</p>
 
-      {step === 'mobile' ? (
-        <form onSubmit={requestCode} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="text-sm text-[#806a72]">Mobile number</span>
-            <input
-              type="tel"
-              required
-              inputMode="tel"
-              placeholder="10-digit mobile number"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              className="sv-input-light mt-1"
-            />
-          </label>
-          <Feedback error={error} info={info} />
-          <button type="submit" disabled={busy} className="sv-btn w-full">
-            {busy ? 'Sending…' : 'Send code'}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={verifyCode} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="text-sm text-[#806a72]">6-digit code</span>
-            <input
-              required
-              inputMode="numeric"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="sv-input-light mt-1 tracking-[0.4em]"
-            />
-          </label>
+      <form onSubmit={checkIn} className="mt-6 space-y-4">
+        <label className="block">
+          <span className="text-sm text-[#806a72]">First name</span>
+          <input
+            required
+            minLength={2}
+            maxLength={40}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            className="sv-input-light mt-1"
+          />
+        </label>
 
-          <label className="block">
-            <span className="text-sm text-[#806a72]">Your name (first visit only)</span>
-            <input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className="sv-input-light mt-1" />
-          </label>
+        <label className="block">
+          <span className="text-sm text-[#806a72]">Mobile number (with country code)</span>
+          <input
+            type="tel"
+            required
+            inputMode="tel"
+            placeholder="+91 98765 43210"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="sv-input-light mt-1"
+          />
+        </label>
 
-          <label className="block">
-            <span className="text-sm text-[#806a72]">Email (optional)</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="sv-input-light mt-1" />
-          </label>
+        <Feedback error={error} info={null} />
 
-          <label className="flex items-start gap-3 text-sm text-[#806a72]">
-            <input
-              type="checkbox"
-              checked={marketingConsent}
-              onChange={(e) => setMarketingConsent(e.target.checked)}
-              className="mt-1 accent-[#b23c59]"
-            />
-            <span>Send me offers and updates from this restaurant (optional).</span>
-          </label>
-
-          <Feedback error={error} info={info} />
-
-          <button type="submit" disabled={busy} className="sv-btn w-full">
-            {busy ? 'Checking…' : 'Verify and continue'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStep('mobile');
-              setCode('');
-              setError(null);
-              setInfo(null);
-            }}
-            className="w-full text-sm text-[#806a72] underline"
-          >
-            Use a different number
-          </button>
-        </form>
-      )}
+        <button type="submit" disabled={busy} className="sv-btn w-full">
+          {busy ? 'Checking in…' : 'Continue'}
+        </button>
+      </form>
     </div>
   );
 }

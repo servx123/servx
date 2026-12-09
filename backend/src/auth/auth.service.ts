@@ -35,8 +35,8 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async login(email: string, password: string) {
-    const key = normalise(email);
+  async login(identifier: string, password: string) {
+    const key = normalise(identifier);
     const state = attempts.get(key);
     if (state && state.lockedUntil > Date.now()) {
       throw new HttpException(
@@ -45,22 +45,24 @@ export class AuthService {
       );
     }
 
-    // Accept the stored email in either case, so accounts saved before normalising still work.
+    // Staff sign in with their username. Owners can also use the email they signed up with.
     const user = await this.prisma.staffUser.findFirst({
-      where: { email: { in: [key, email.trim()] } },
+      where: {
+        OR: [{ username: key }, { email: { in: [key, identifier.trim()] } }],
+      },
     });
 
     // Same error for unknown email, wrong password or inactive account,
     // so the response doesn't reveal which accounts exist.
     if (!user || !user.isActive) {
       this.recordFailure(key);
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid username or password');
     }
 
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches) {
       this.recordFailure(key);
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid username or password');
     }
 
     attempts.delete(key);
@@ -73,7 +75,7 @@ export class AuthService {
 
     const email = normalise(dto.email);
     const taken = await this.prisma.staffUser.findFirst({
-      where: { email: { in: [email, dto.email.trim()] } },
+      where: { OR: [{ username: email }, { email: { in: [email, dto.email.trim()] } }] },
     });
     if (taken) {
       throw new ConflictException('An account with this email already exists. Sign in instead.');
@@ -88,6 +90,7 @@ export class AuthService {
         staff: {
           create: {
             name: dto.name.trim(),
+            username: email,
             email,
             passwordHash: await bcrypt.hash(dto.password, 10),
             role: StaffRole.OWNER,

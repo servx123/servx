@@ -55,7 +55,8 @@ model StaffUser {
   id             String       @id @default(auto()) @map("_id") @db.ObjectId
   organizationId String       @db.ObjectId
   outletId       String?      @db.ObjectId
-  email          String       @unique
+  username       String?
+  email          String?
   name           String
   passwordHash   String
   role           StaffRole    @default(WAITER)
@@ -65,6 +66,7 @@ model StaffUser {
   outlet         Outlet?      @relation(fields: [outletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([organizationId])
+  @@index([username])
 }
 
 model Table {

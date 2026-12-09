@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { CustomerAuthGuard } from './customer-auth.guard';
-import { OtpRequestDto } from './dto/otp-request.dto';
-import { OtpVerifyDto } from './dto/otp-verify.dto';
+import { CheckinDto } from './dto/checkin.dto';
 import { TableSessionDto } from './dto/table-session.dto';
 import { PublicService } from './public.service';
 
@@ -15,17 +14,13 @@ export class PublicController {
     return this.publicService.getScanInfo(token);
   }
 
-  @Post('otp/request')
-  requestOtp(@Body() dto: OtpRequestDto) {
-    return this.publicService.requestOtp(dto);
+  // First visit or returning guest: name and phone number, then a table session starts.
+  @Post('checkin')
+  checkin(@Body() dto: CheckinDto) {
+    return this.publicService.checkin(dto);
   }
 
-  @Post('otp/verify')
-  verifyOtp(@Body() dto: OtpVerifyDto) {
-    return this.publicService.verifyOtp(dto);
-  }
-
-  // Returning guests: scanning a table QR starts a fresh table session without a new OTP.
+  // Returning guests: scanning a table QR starts a fresh table session.
   @Post('table-session')
   @UseGuards(CustomerAuthGuard)
   startTableSession(@Req() req: { customer: { customerId: string } }, @Body() dto: TableSessionDto) {

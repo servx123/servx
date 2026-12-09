@@ -4,6 +4,24 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'Demo@1234';
 
+// Creates the owner once. The owner's username is their email address.
+async function ensureOwner(organizationId, email, name, passwordHash) {
+  const existing = await prisma.staffUser.findFirst({
+    where: { OR: [{ username: email }, { email }] },
+  });
+  if (existing) return;
+  await prisma.staffUser.create({
+    data: {
+      organizationId,
+      username: email,
+      email,
+      name,
+      passwordHash,
+      role: 'OWNER',
+    },
+  });
+}
+
 async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -31,29 +49,8 @@ async function main() {
     },
   });
 
-  await prisma.staffUser.upsert({
-    where: { email: 'owner@cafe-aroma.test' },
-    update: {},
-    create: {
-      email: 'owner@cafe-aroma.test',
-      name: 'Aroma Owner',
-      passwordHash,
-      role: 'OWNER',
-      organizationId: aroma.id,
-    },
-  });
-
-  await prisma.staffUser.upsert({
-    where: { email: 'owner@spice-route.test' },
-    update: {},
-    create: {
-      email: 'owner@spice-route.test',
-      name: 'Spice Owner',
-      passwordHash,
-      role: 'OWNER',
-      organizationId: spice.id,
-    },
-  });
+  await ensureOwner(aroma.id, 'owner@cafe-aroma.test', 'Aroma Owner', passwordHash);
+  await ensureOwner(spice.id, 'owner@spice-route.test', 'Spice Owner', passwordHash);
 
   console.log('Seed complete.');
   console.log(`Login: owner@cafe-aroma.test / ${DEMO_PASSWORD}`);

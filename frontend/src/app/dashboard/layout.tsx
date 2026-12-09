@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   Calculator,
+  ChefHat,
   ScrollText,
   Wallet,
   BellRing,
@@ -40,6 +41,7 @@ const NAV = [
   { href: '/dashboard/tables', label: 'QR & Tables', icon: QrCode }, // check
   { href: '/dashboard/menu', label: 'Menu', icon: UtensilsCrossed },
   { href: '/dashboard/orders', label: 'Orders', icon: ReceiptText },
+  { href: '/dashboard/kitchen', label: 'Kitchen', icon: ChefHat },
   { href: '/dashboard/bills', label: 'Bills', icon: Wallet },
   { href: '/dashboard/billing-setup', label: 'Billing Setup', icon: Calculator },
   { href: '/dashboard/audit', label: 'Audit Log', icon: ScrollText },

@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [restaurantName, setRestaurantName] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export default function LoginPage() {
           })
         : await apiFetch<AuthResponse>('/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ login, password }),
           });
       // Remove any token saved by an older version, then keep only the user details.
       localStorage.removeItem(TOKEN_KEY);
@@ -135,15 +136,15 @@ export default function LoginPage() {
           )}
 
           <label className="block">
-            <span className="text-sm text-[#806a72]">Email</span>
+            <span className="text-sm text-[#806a72]">{isSignup ? 'Email' : 'Username or email'}</span>
             <input
-              type="email"
+              type={isSignup ? 'email' : 'text'}
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={isSignup ? email : login}
+              onChange={(e) => (isSignup ? setEmail(e.target.value) : setLogin(e.target.value))}
               className="sv-input-light mt-1"
-              placeholder="owner@cafe-aroma.test"
-              autoComplete="email"
+              placeholder={isSignup ? 'owner@cafe-aroma.test' : 'e.g. ravi or owner@cafe-aroma.test'}
+              autoComplete={isSignup ? 'email' : 'username'}
             />
           </label>
 

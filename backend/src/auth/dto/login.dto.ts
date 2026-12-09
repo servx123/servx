@@ -1,8 +1,10 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsString, Length, MinLength } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
-  email!: string;
+  // A staff username, or the email an owner signed up with.
+  @IsString()
+  @Length(3, 120)
+  login!: string;
 
   @IsString()
   @MinLength(6)

@@ -10,7 +10,8 @@ type Role = (typeof ROLES)[number];
 type Staff = {
   id: string;
   name: string;
-  email: string;
+  username: string | null;
+  email: string | null;
   role: Role;
   isActive: boolean;
   outlet: { id: string; name: string } | null;
@@ -25,8 +26,8 @@ export default function StaffPage() {
   const [isOwner, setIsOwner] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
-  const [form, setForm] = useState({ name: '', email: '', role: 'WAITER' as Role, outletId: '' });
+  const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
+  const [form, setForm] = useState({ name: '', username: '', email: '', role: 'WAITER' as Role, outletId: '' });
 
   function fail(err: unknown) {
     setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Something went wrong' });
@@ -57,13 +58,14 @@ export default function StaffPage() {
         method: 'POST',
         body: JSON.stringify({
           name: form.name,
-          email: form.email,
+          username: form.username,
+          email: form.email || undefined,
           role: form.role,
           outletId: form.outletId || undefined,
         }),
       });
-      setCreated({ email: result.staff.email, password: result.temporaryPassword });
-      setForm({ name: '', email: '', role: 'WAITER', outletId: '' });
+      setCreated({ username: result.staff.username ?? form.username, password: result.temporaryPassword });
+      setForm({ name: '', username: '', email: '', role: 'WAITER', outletId: '' });
       setNotice({ type: 'ok', text: 'Staff member added.' });
       await load();
     } catch (err) {
@@ -94,7 +96,7 @@ export default function StaffPage() {
         <div className="sv-light p-5">
           <p className="sv-heading-light">Share these login details now. The password won&apos;t be shown again.</p>
           <p className="mt-2 font-mono text-sm text-[#35131f]">
-            Email: {created.email}
+            Username: {created.username}
             <br />
             Temporary password: {created.password}
           </p>
@@ -105,7 +107,7 @@ export default function StaffPage() {
       )}
 
       {canEdit && (
-        <form onSubmit={handleCreate} className="sv-kpi grid gap-3 p-5 sm:grid-cols-5">
+        <form onSubmit={handleCreate} className="sv-kpi grid gap-3 p-5 sm:grid-cols-6">
           <input
             required
             minLength={2}
@@ -116,8 +118,15 @@ export default function StaffPage() {
           />
           <input
             required
+            minLength={3}
+            placeholder="Username (for login)"
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            className="sv-input"
+          />
+          <input
             type="email"
-            placeholder="Email"
+            placeholder="Email (optional)"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             className="sv-input"
@@ -153,7 +162,10 @@ export default function StaffPage() {
                   <p className="font-semibold text-[#35131f]">
                     {member.name} {isSelf && <span className="text-xs font-normal text-[#806a72]">(you)</span>}
                   </p>
-                  <p className="text-sm text-[#806a72]">{member.email}</p>
+                  <p className="text-sm text-[#806a72]">
+                    Username: {member.username ?? 'not set'}
+                    {member.email ? ` · ${member.email}` : ''}
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

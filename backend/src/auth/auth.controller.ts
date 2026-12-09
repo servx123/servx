@@ -25,7 +25,7 @@ export class AuthController {
   // The token goes into an HTTP-only cookie. The response body carries only the user.
   @Post('login')
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const { accessToken, user } = await this.auth.login(dto.email, dto.password);
+    const { accessToken, user } = await this.auth.login(dto.login, dto.password);
     setSessionCookie(res, accessToken);
     return { user };
   }
