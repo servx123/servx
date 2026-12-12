@@ -128,12 +128,12 @@ export default function DashboardPage() {
       {/* Greeting */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-bold tracking-tight text-white" style={headingFont}>
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[30px]" style={headingFont}>
             {greeting()}, {firstName}! <span aria-hidden>👋</span>
           </h1>
           <p className="mt-1 text-sm text-[#e7b9c5]">Here is what is happening at your restaurant.</p>
         </div>
-        <button className="sv-kpi flex items-center gap-2 px-4 py-2 text-sm text-white hover:bg-[#7b2640]">
+        <button className="sv-kpi flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-white hover:bg-[#7b2640]">
           <CalendarDays className="h-4 w-4 text-[#d9b77e]" />
           Last 14 days
           <ChevronDown className="h-4 w-4 text-[#e7b9c5]" />
@@ -141,11 +141,11 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI cards: dark wine on the canvas */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kpis.map(({ label, value, icon: Icon, change, sub }) => (
-          <div key={label} className="sv-kpi p-5">
+          <div key={label} className="sv-kpi p-4 sm:p-5">
             <div className="flex items-start justify-between">
-              <div className="sv-kpi-icon grid h-11 w-11 place-items-center rounded-full">
+              <div className="sv-kpi-icon grid h-9 w-9 place-items-center rounded-full sm:h-11 sm:w-11">
                 <Icon className="h-5 w-5 text-white" />
               </div>
               {change !== null && change !== undefined && (
@@ -155,7 +155,7 @@ export default function DashboardPage() {
               )}
             </div>
             <p className="mt-4 text-sm text-[#f7d6dc]">{label}</p>
-            <p className="mt-1 text-[30px] font-bold leading-tight text-white" style={headingFont}>
+            <p className="mt-1 text-2xl font-bold leading-tight text-white sm:text-[30px]" style={headingFont}>
               {value}
             </p>
             {sub && <p className="mt-1 text-xs text-[#e7b9c5]">{sub}</p>}
@@ -234,7 +234,7 @@ export default function DashboardPage() {
 
 function EmptyChart() {
   return (
-    <div className="grid h-64 place-items-center rounded-xl border border-dashed border-[#f0dde2]">
+    <div className="grid h-48 place-items-center rounded-xl border border-dashed border-[#f0dde2] sm:h-64">
       <div className="text-center">
         <BellRing className="mx-auto mb-2 h-5 w-5 text-[#b23c59]" />
         <p className="text-sm text-[#35131f]">No served orders in the last 14 days yet.</p>
@@ -268,7 +268,7 @@ function LineChart({ series }: { series: SeriesPoint[] }) {
   const area = `${path} L ${pts[pts.length - 1][0]} ${H - P} L ${pts[0][0]} ${H - P} Z`;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-64 w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full sm:h-64">
       <defs>
         <linearGradient id="sv-fill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor="#f7d6dc" stopOpacity="0.9" />

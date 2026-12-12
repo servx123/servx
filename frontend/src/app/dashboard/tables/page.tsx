@@ -136,7 +136,7 @@ export default function TablesPage() {
           <h1 className="sv-title">QR &amp; Tables</h1>
           <p className="sv-subtitle">Each table gets a QR code. Guests scan it to open your menu and services.</p>
         </div>
-        <select value={outletId} onChange={(e) => setOutletId(e.target.value)} className="sv-input w-auto min-w-[200px]">
+        <select value={outletId} onChange={(e) => setOutletId(e.target.value)} className="sv-input min-h-11 w-full sm:w-auto sm:min-w-[200px]">
           {outlets.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -148,16 +148,16 @@ export default function TablesPage() {
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 
       {canEdit && outletId && (
-        <form onSubmit={handleAdd} className="sv-kpi flex gap-3 p-5">
+        <form onSubmit={handleAdd} className="sv-kpi flex flex-col gap-3 p-4 sm:flex-row sm:p-5">
           <input
             required
             maxLength={40}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Table name or number, e.g. T1"
-            className="sv-input flex-1"
+            className="sv-input min-h-11 flex-1"
           />
-          <button className="sv-btn">Add table</button>
+          <button className="sv-btn min-h-11 w-full sm:w-auto">Add table</button>
         </form>
       )}
 
@@ -182,12 +182,12 @@ export default function TablesPage() {
                       <button
                         onClick={() => (open ? hideQr(table.id) : showQr(table))}
                         disabled={busy}
-                        className="sv-btn py-1.5 text-sm"
+                        className="sv-btn min-h-11 py-2 text-sm"
                       >
                         {busy ? 'Loading…' : open ? 'Hide QR' : 'Show QR'}
                       </button>
                     ) : (
-                      <button onClick={() => createQr(table, false)} disabled={busy} className="sv-btn py-1.5 text-sm">
+                      <button onClick={() => createQr(table, false)} disabled={busy} className="sv-btn min-h-11 py-2 text-sm">
                         {busy ? 'Creating…' : 'Generate QR'}
                       </button>
                     )}
@@ -195,7 +195,7 @@ export default function TablesPage() {
                     <button
                       onClick={() => setMenuFor(menuFor === table.id ? null : table.id)}
                       aria-label={`More options for table ${table.name}`}
-                      className="grid h-9 w-9 place-items-center rounded-full border border-[#8e2b44] text-lg leading-none text-[#8e2b44]"
+                      className="grid h-11 w-11 place-items-center rounded-full border border-[#8e2b44] text-lg leading-none text-[#8e2b44]"
                     >
                       ⋮
                     </button>
@@ -227,14 +227,14 @@ export default function TablesPage() {
                     <img
                       src={open.qrDataUrl}
                       alt={`QR code for ${table.name}`}
-                      className="h-56 w-56 rounded-xl bg-white p-2"
+                      className="h-56 w-56 max-w-full rounded-xl bg-white p-2"
                     />
                     <div className="space-y-3">
                       <p className="break-all text-sm text-[#806a72]">{open.url}</p>
                       <a
                         href={open.qrDataUrl}
                         download={`servx-table-${table.name}.png`}
-                        className="sv-btn inline-flex"
+                        className="sv-btn inline-flex min-h-11 items-center"
                       >
                         Download QR (PNG)
                       </a>

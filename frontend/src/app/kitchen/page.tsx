@@ -100,20 +100,20 @@ export default function KitchenPage() {
   if (!ready) return null;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 pb-10 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="sv-title">Kitchen</h1>
           <p className="sv-subtitle">Oldest orders first. Refreshes every 10 seconds.</p>
         </div>
-        <button onClick={signOut} className="sv-btn-light rounded-full px-4 py-2 text-xs">
+        <button onClick={signOut} className="sv-btn-light min-h-11 rounded-full px-5 py-2 text-sm">
           Sign out
         </button>
       </div>
 
       {error && <p className="sv-error">{error}</p>}
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3 md:gap-6">
         {COLUMNS.map((col) => {
           const rows = orders.filter((o) => col.statuses.includes(o.status));
           return (
@@ -129,7 +129,7 @@ export default function KitchenPage() {
                 const late = waited >= LATE_MINUTES && o.status !== 'READY';
                 const step = STEP[o.status];
                 return (
-                  <div key={o.id} className="sv-light space-y-3 p-5">
+                  <div key={o.id} className="sv-light space-y-3 p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xl font-bold text-[#35131f]">{o.tableSession.table.name}</p>
                       <span
@@ -155,7 +155,7 @@ export default function KitchenPage() {
                       <button
                         onClick={() => advance(o)}
                         disabled={busyId === o.id}
-                        className="sv-btn w-full py-2 text-sm"
+                        className="sv-btn min-h-[52px] w-full py-3 text-base"
                       >
                         {busyId === o.id ? 'Updating…' : step.label}
                       </button>

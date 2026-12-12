@@ -83,7 +83,7 @@ export default function BillsPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         {bills.map((b) => (
-          <div key={b.sessionId} className="sv-light space-y-3 p-5">
+          <div key={b.sessionId} className="sv-light space-y-3 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <p className="sv-heading-light">
                 {b.tableName} · {b.guestName}
@@ -117,23 +117,23 @@ export default function BillsPage() {
                     <span>{rupees(l.amountPaise)}</span>
                   </p>
                 ))}
-                <p className="flex justify-between border-t border-[#e7b9c5] pt-1 font-semibold">
+                <p className="flex justify-between border-t border-[#e7b9c5] pt-1 text-lg font-bold">
                   <span>Total</span>
                   <span>{rupees(b.bill.totalPaise ?? 0)}</span>
                 </p>
               </div>
             ) : (
-              <p className="flex justify-between text-sm font-semibold text-[#35131f]">
+              <p className="flex justify-between text-base font-semibold text-[#35131f]">
                 <span>Food total (estimate)</span>
                 <span>{rupees(b.subtotalPaise)}</span>
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <select
                 value={methods[b.sessionId] ?? 'CASH'}
                 onChange={(e) => setMethods((m) => ({ ...m, [b.sessionId]: e.target.value }))}
-                className="sv-input-light w-auto"
+                className="sv-input-light min-h-11 w-full sm:w-auto"
               >
                 {METHODS.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -141,7 +141,7 @@ export default function BillsPage() {
                   </option>
                 ))}
               </select>
-              <button onClick={() => confirmPaid(b)} disabled={busyId === b.sessionId} className="sv-btn py-2 text-sm">
+              <button onClick={() => confirmPaid(b)} disabled={busyId === b.sessionId} className="sv-btn min-h-11 w-full py-2 text-sm sm:w-auto">
                 {busyId === b.sessionId ? 'Confirming…' : 'Payment received'}
               </button>
             </div>

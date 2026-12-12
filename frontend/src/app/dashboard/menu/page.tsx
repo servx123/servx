@@ -136,7 +136,7 @@ export default function MenuPage() {
           <p className="sv-subtitle">Prices and availability update instantly for guests who open the menu.</p>
         </div>
         {canEdit && (
-          <Link href="/dashboard/menu/import" className="sv-btn sv-btn-ghost">
+          <Link href="/dashboard/menu/import" className="sv-btn sv-btn-ghost min-h-11">
             Import from photo
           </Link>
         )}
@@ -146,23 +146,23 @@ export default function MenuPage() {
 
       {canEdit && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <form onSubmit={addCategory} className="sv-kpi flex gap-3 p-5">
+          <form onSubmit={addCategory} className="sv-kpi flex flex-col gap-3 p-4 sm:flex-row sm:p-5">
             <input
               required
               minLength={2}
               placeholder="New category, e.g. Coffee"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
-              className="sv-input flex-1"
+              className="sv-input min-h-11 flex-1"
             />
-            <button className="sv-btn">Add category</button>
+            <button className="sv-btn min-h-11 w-full sm:w-auto">Add category</button>
           </form>
 
-          <form onSubmit={addItem} className="sv-kpi grid gap-3 p-5 sm:grid-cols-2">
+          <form onSubmit={addItem} className="sv-kpi grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
             <select
               value={draft.categoryId}
               onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}
-              className="sv-input"
+              className="sv-input min-h-11"
               disabled={categories.length === 0}
             >
               {categories.length === 0 && <option value="">Add a category first</option>}
@@ -178,7 +178,7 @@ export default function MenuPage() {
               placeholder="Item name"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              className="sv-input"
+              className="sv-input min-h-11"
             />
             <input
               required
@@ -188,7 +188,7 @@ export default function MenuPage() {
               placeholder="Price in ₹"
               value={draft.price}
               onChange={(e) => setDraft({ ...draft, price: e.target.value })}
-              className="sv-input"
+              className="sv-input min-h-11"
             />
             <label className="flex items-center gap-2 text-sm text-[#f7d6dc]">
               <input
@@ -199,7 +199,7 @@ export default function MenuPage() {
               />
               Vegetarian
             </label>
-            <button disabled={categories.length === 0} className="sv-btn sm:col-span-2">
+            <button disabled={categories.length === 0} className="sv-btn min-h-11 sm:col-span-2">
               Add item
             </button>
           </form>
@@ -210,7 +210,7 @@ export default function MenuPage() {
 
       <div className="space-y-6">
         {categories.map((category) => (
-          <div key={category.id} className="sv-light p-6">
+          <div key={category.id} className="sv-light p-4 sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="sv-heading-light">{category.name}</h2>
               {canEdit && category.items.length === 0 && (
@@ -242,13 +242,13 @@ export default function MenuPage() {
                     <span className="mr-2 font-semibold text-[#8e2b44]">{rupees(item.pricePaise)}</span>
                     {canEdit && (
                       <>
-                        <button onClick={() => toggleAvailable(item)} className="sv-btn sv-btn-outline py-1.5 text-sm">
+                        <button onClick={() => toggleAvailable(item)} className="sv-btn sv-btn-outline min-h-11 py-2 text-sm">
                           {item.isAvailable ? 'Mark sold out' : 'Mark available'}
                         </button>
-                        <button onClick={() => changePrice(item)} className="sv-btn sv-btn-outline py-1.5 text-sm">
+                        <button onClick={() => changePrice(item)} className="sv-btn sv-btn-outline min-h-11 py-2 text-sm">
                           Price
                         </button>
-                        <button onClick={() => removeItem(item)} className="sv-btn py-1.5 text-sm">
+                        <button onClick={() => removeItem(item)} className="sv-btn min-h-11 py-2 text-sm">
                           Delete
                         </button>
                       </>

@@ -42,13 +42,13 @@ function RuleCard({ rule, onChanged, onError }: { rule: Rule; onChanged: () => v
   }
 
   return (
-    <div className="sv-light space-y-4 p-5">
+    <div className="sv-light space-y-4 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="sv-heading-light">{rule.name}</p>
         <button
           onClick={() => patch({ enabled: !rule.enabled })}
           disabled={saving}
-          className={`sv-btn py-1.5 text-xs ${rule.enabled ? '' : 'sv-btn-outline'}`}
+          className={`sv-btn min-h-11 px-4 text-xs ${rule.enabled ? '' : 'sv-btn-outline'}`}
         >
           {rule.enabled ? 'On' : 'Off'}
         </button>
@@ -61,12 +61,12 @@ function RuleCard({ rule, onChanged, onError }: { rule: Rule; onChanged: () => v
           onChange={(e) => setBody(e.target.value)}
           rows={3}
           maxLength={280}
-          className="sv-input-light mt-1"
+          className="sv-input-light mt-1 min-h-11"
         />
         <span className="mt-1 block text-xs text-[#806a72]">Use {'{name}'} and {'{restaurant}'} to fill in details.</span>
       </label>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="block">
           <span className="text-sm text-[#806a72]">Wait between messages (days)</span>
           <input
@@ -75,13 +75,13 @@ function RuleCard({ rule, onChanged, onError }: { rule: Rule; onChanged: () => v
             max={90}
             value={cooldown}
             onChange={(e) => setCooldown(e.target.value)}
-            className="sv-input-light mt-1 w-28"
+            className="sv-input-light mt-1 min-h-11 w-full sm:w-28"
           />
         </label>
         <button
           onClick={() => patch({ body, cooldownDays: Number(cooldown) })}
           disabled={saving || body.trim().length < 10}
-          className="sv-btn"
+          className="sv-btn min-h-11 w-full sm:w-auto"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
@@ -137,14 +137,14 @@ export default function AutomationsPage() {
 
   return (
     <div className="max-w-5xl space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <h1 className="sv-title">Automations</h1>
           <p className="sv-subtitle">
             Messages are logged here for now. They are not sent until an SMS or WhatsApp provider is connected.
           </p>
         </div>
-        <button onClick={runWinBack} disabled={running} className="sv-btn">
+        <button onClick={runWinBack} disabled={running} className="sv-btn min-h-11 w-full sm:w-auto">
           {running ? 'Running…' : 'Send win-back now'}
         </button>
       </div>
@@ -158,10 +158,22 @@ export default function AutomationsPage() {
         ))}
       </div>
 
-      <div className="sv-light p-6">
+      <div className="sv-light p-4 sm:p-6">
         <p className="sv-heading-light mb-3">Logged messages</p>
         {messages.length === 0 && <p className="text-sm text-[#806a72]">No messages yet.</p>}
         {messages.length > 0 && (
+          <ul className="divide-y divide-[#f0dfe4] md:hidden">
+            {messages.map((m) => (
+              <li key={m.id} className="space-y-1 py-3">
+                <p className="text-sm font-semibold text-[#35131f]">{m.customerName}</p>
+                <p className="text-xs text-[#806a72]">{new Date(m.createdAt).toLocaleString('en-IN')} · {m.ruleName}</p>
+                <p className="text-sm text-[#35131f]">{m.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {messages.length > 0 && (
+          <div className="hidden overflow-x-auto md:block">
           <table className="sv-table">
             <thead>
               <tr>
@@ -182,6 +194,7 @@ export default function AutomationsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

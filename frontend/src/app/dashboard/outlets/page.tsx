@@ -83,7 +83,7 @@ export default function OutletsPage() {
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 
       {canEdit && (
-        <form onSubmit={handleCreate} className="sv-kpi flex gap-3 p-5">
+        <form onSubmit={handleCreate} className="sv-kpi flex flex-col gap-3 p-4 sm:flex-row sm:p-5">
           <input
             required
             minLength={2}
@@ -91,26 +91,26 @@ export default function OutletsPage() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New outlet name"
-            className="sv-input flex-1"
+            className="sv-input min-h-11 flex-1"
           />
-          <button className="sv-btn">Add outlet</button>
+          <button className="sv-btn min-h-11">Add outlet</button>
         </form>
       )}
 
-      <div className="sv-light p-6">
+      <div className="sv-light p-4 sm:p-6">
         {loading && <p className="text-sm text-[#806a72]">Loading outlets…</p>}
         {!loading && outlets.length === 0 && <p className="text-sm text-[#806a72]">No outlets yet.</p>}
 
         <ul className="sv-divide">
           {outlets.map((outlet) => (
-            <li key={outlet.id} className="flex items-center justify-between gap-4 py-4">
+            <li key={outlet.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               {editingId === outlet.id ? (
-                <div className="flex flex-1 gap-3">
-                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="sv-input-light flex-1" />
-                  <button onClick={() => handleRename(outlet.id)} className="sv-btn py-2">
+                <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:gap-3">
+                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="sv-input-light min-h-11 flex-1" />
+                  <button onClick={() => handleRename(outlet.id)} className="sv-btn min-h-11 py-2">
                     Save
                   </button>
-                  <button onClick={() => setEditingId(null)} className="sv-btn sv-btn-outline py-2">
+                  <button onClick={() => setEditingId(null)} className="sv-btn sv-btn-outline min-h-11 py-2">
                     Cancel
                   </button>
                 </div>
@@ -118,18 +118,18 @@ export default function OutletsPage() {
                 <>
                   <span className="font-semibold text-[#35131f]">{outlet.name}</span>
                   {canEdit && (
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
                       <button
                         onClick={() => {
                           setEditingId(outlet.id);
                           setEditName(outlet.name);
                         }}
-                        className="sv-btn sv-btn-outline py-1.5 text-sm"
+                        className="sv-btn sv-btn-outline min-h-11 text-sm"
                       >
                         Rename
                       </button>
                       {isOwner && (
-                        <button onClick={() => handleDelete(outlet)} className="sv-btn py-1.5 text-sm">
+                        <button onClick={() => handleDelete(outlet)} className="sv-btn min-h-11 text-sm">
                           Delete
                         </button>
                       )}

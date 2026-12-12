@@ -93,28 +93,28 @@ export default function StaffPage() {
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 
       {created && (
-        <div className="sv-light p-5">
+        <div className="sv-light p-4 sm:p-5">
           <p className="sv-heading-light">Share these login details now. The password won&apos;t be shown again.</p>
           <p className="mt-2 font-mono text-sm text-[#35131f]">
             Username: {created.username}
             <br />
             Temporary password: {created.password}
           </p>
-          <button onClick={() => setCreated(null)} className="mt-3 text-sm font-medium text-[#b23c59] underline">
+          <button onClick={() => setCreated(null)} className="mt-3 min-h-11 text-sm font-medium text-[#b23c59] underline">
             Got it, hide this
           </button>
         </div>
       )}
 
       {canEdit && (
-        <form onSubmit={handleCreate} className="sv-kpi grid gap-3 p-5 sm:grid-cols-6">
+        <form onSubmit={handleCreate} className="sv-kpi grid gap-3 p-4 sm:grid-cols-6 sm:p-5">
           <input
             required
             minLength={2}
             placeholder="Full name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="sv-input"
+            className="sv-input min-h-11"
           />
           <input
             required
@@ -122,23 +122,23 @@ export default function StaffPage() {
             placeholder="Username (for login)"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
-            className="sv-input"
+            className="sv-input min-h-11"
           />
           <input
             type="email"
             placeholder="Email (optional)"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="sv-input"
+            className="sv-input min-h-11"
           />
-          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })} className="sv-input">
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })} className="sv-input min-h-11">
             {ROLES.filter((r) => r !== 'OWNER' || isOwner).map((r) => (
               <option key={r} value={r}>
                 {r}
               </option>
             ))}
           </select>
-          <select value={form.outletId} onChange={(e) => setForm({ ...form, outletId: e.target.value })} className="sv-input">
+          <select value={form.outletId} onChange={(e) => setForm({ ...form, outletId: e.target.value })} className="sv-input min-h-11">
             <option value="">All outlets</option>
             {outlets.map((o) => (
               <option key={o.id} value={o.id}>
@@ -146,19 +146,19 @@ export default function StaffPage() {
               </option>
             ))}
           </select>
-          <button className="sv-btn">Add staff</button>
+          <button className="sv-btn min-h-11 w-full sm:w-auto">Add staff</button>
         </form>
       )}
 
-      <div className="sv-light p-6">
+      <div className="sv-light p-4 sm:p-6">
         {staff.length === 0 && <p className="text-sm text-[#806a72]">No staff yet.</p>}
 
         <ul className="sv-divide">
           {staff.map((member) => {
             const isSelf = member.id === currentUserId;
             return (
-              <li key={member.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className={member.isActive ? '' : 'opacity-50'}>
+              <li key={member.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className={`min-w-0 break-words ${member.isActive ? '' : 'opacity-50'}`}>
                   <p className="font-semibold text-[#35131f]">
                     {member.name} {isSelf && <span className="text-xs font-normal text-[#806a72]">(you)</span>}
                   </p>
@@ -168,12 +168,12 @@ export default function StaffPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
                   <select
                     disabled={!canEdit || isSelf || (member.role === 'OWNER' && !isOwner)}
                     value={member.role}
                     onChange={(e) => updateStaff(member.id, { role: e.target.value })}
-                    className="sv-input-light w-auto py-1.5"
+                    className="sv-input-light min-h-11 w-full py-1.5 sm:w-auto"
                   >
                     {ROLES.filter((r) => r !== 'OWNER' || isOwner || member.role === 'OWNER').map((r) => (
                       <option key={r} value={r}>
@@ -186,7 +186,7 @@ export default function StaffPage() {
                     disabled={!canEdit}
                     value={member.outlet?.id ?? ''}
                     onChange={(e) => updateStaff(member.id, { outletId: e.target.value || null })}
-                    className="sv-input-light w-auto py-1.5"
+                    className="sv-input-light min-h-11 w-full py-1.5 sm:w-auto"
                   >
                     <option value="">All outlets</option>
                     {outlets.map((o) => (
@@ -197,7 +197,7 @@ export default function StaffPage() {
                   </select>
 
                   {canEdit && !isSelf && (
-                    <button onClick={() => updateStaff(member.id, { isActive: !member.isActive })} className="sv-btn sv-btn-outline py-1.5 text-sm">
+                    <button onClick={() => updateStaff(member.id, { isActive: !member.isActive })} className="sv-btn sv-btn-outline min-h-11 w-full text-sm sm:w-auto">
                       {member.isActive ? 'Deactivate' : 'Activate'}
                     </button>
                   )}

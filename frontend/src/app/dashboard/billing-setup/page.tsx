@@ -92,12 +92,12 @@ export default function BillingSetupPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <h1 className="sv-title">Billing setup</h1>
           <p className="sv-subtitle">Choose how each outlet's bill is shown to guests and staff.</p>
         </div>
-        <select value={outletId} onChange={(e) => setOutletId(e.target.value)} className="sv-input w-auto min-w-[200px]">
+        <select value={outletId} onChange={(e) => setOutletId(e.target.value)} className="sv-input min-h-11 w-full sm:w-auto sm:min-w-[200px]">
           {outlets.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -108,7 +108,7 @@ export default function BillingSetupPage() {
 
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 
-      <div className="sv-light space-y-4 p-6">
+      <div className="sv-light space-y-4 p-4 sm:p-6">
         <p className="sv-heading-light">Bill type</p>
         <label className="flex items-start gap-3 text-sm text-[#35131f]">
           <input
@@ -137,7 +137,7 @@ export default function BillingSetupPage() {
       </div>
 
       {form.mode === 'EXACT' && (
-        <div className="sv-light space-y-5 p-6">
+        <div className="sv-light space-y-5 p-4 sm:p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-sm text-[#806a72]">
               GST percent
@@ -147,7 +147,7 @@ export default function BillingSetupPage() {
                 max={28}
                 value={form.gstPercent}
                 onChange={(e) => setForm((f) => ({ ...f, gstPercent: e.target.value }))}
-                className="sv-input-light"
+                className="sv-input-light min-h-11"
               />
             </label>
             <label className="space-y-1 text-sm text-[#806a72]">
@@ -158,7 +158,7 @@ export default function BillingSetupPage() {
                 max={30}
                 value={form.serviceChargePercent}
                 onChange={(e) => setForm((f) => ({ ...f, serviceChargePercent: e.target.value }))}
-                className="sv-input-light"
+                className="sv-input-light min-h-11"
               />
             </label>
           </div>
@@ -176,18 +176,18 @@ export default function BillingSetupPage() {
             <p className="sv-heading-light">Extra charges</p>
             {form.extras.length === 0 && <p className="text-sm text-[#806a72]">None added.</p>}
             {form.extras.map((e, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2">
+              <div key={i} className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <input
                   value={e.name}
                   maxLength={40}
                   placeholder="Name, e.g. Packaging"
                   onChange={(ev) => setExtra(i, { name: ev.target.value })}
-                  className="sv-input-light flex-1"
+                  className="sv-input-light col-span-2 min-h-11 sm:col-span-1 sm:flex-1"
                 />
                 <select
                   value={e.mode}
                   onChange={(ev) => setExtra(i, { mode: ev.target.value as 'FIXED' | 'PERCENT' })}
-                  className="sv-input-light w-auto"
+                  className="sv-input-light min-h-11"
                 >
                   <option value="FIXED">Fixed ₹</option>
                   <option value="PERCENT">Percent %</option>
@@ -197,11 +197,11 @@ export default function BillingSetupPage() {
                   min={0}
                   value={e.value}
                   onChange={(ev) => setExtra(i, { value: ev.target.value })}
-                  className="sv-input-light w-28"
+                  className="sv-input-light min-h-11 sm:w-28"
                 />
                 <button
                   onClick={() => setForm((f) => ({ ...f, extras: f.extras.filter((_, idx) => idx !== i) }))}
-                  className="sv-btn-light rounded-full px-3 py-1.5 text-xs"
+                  className="sv-btn-light min-h-11 col-span-2 rounded-full px-3 py-1.5 text-xs sm:col-span-1"
                 >
                   Remove
                 </button>
@@ -212,7 +212,7 @@ export default function BillingSetupPage() {
                 setForm((f) => ({ ...f, extras: [...f.extras, { name: '', mode: 'FIXED', value: '' }] }))
               }
               disabled={form.extras.length >= 10}
-              className="sv-btn-light rounded-full px-4 py-2 text-xs"
+              className="sv-btn-light min-h-11 rounded-full px-4 py-2 text-xs"
             >
               Add extra charge
             </button>
@@ -220,7 +220,7 @@ export default function BillingSetupPage() {
         </div>
       )}
 
-      <button onClick={save} disabled={saving || !outletId} className="sv-btn">
+      <button onClick={save} disabled={saving || !outletId} className="sv-btn min-h-11 w-full sm:w-auto">
         {saving ? 'Saving…' : 'Save billing setup'}
       </button>
     </div>

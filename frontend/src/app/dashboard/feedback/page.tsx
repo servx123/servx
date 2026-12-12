@@ -55,13 +55,13 @@ export default function StaffFeedbackPage() {
       {summary && (
         <div className="grid gap-4 md:grid-cols-2">
           {/* Average rating: dark wine KPI card */}
-          <div className="sv-kpi p-6">
+          <div className="sv-kpi p-5 sm:p-6">
             <p className="text-sm text-[#f7d6dc]">Average rating</p>
             <p className="sv-num mt-2 text-[40px] text-white">{summary.average ?? '—'}</p>
             <p className="mt-2 text-sm text-[#e7b9c5]">{summary.count} responses</p>
           </div>
 
-          <form onSubmit={saveSettings} className="sv-light space-y-3 p-6">
+          <form onSubmit={saveSettings} className="sv-light space-y-3 p-5 sm:p-6">
             <p className="sv-heading-light">Google review link</p>
             <p className="sv-desc-light">
               Guests see this link after they leave feedback, whatever their rating. Paste your Google review URL.
@@ -70,9 +70,9 @@ export default function StaffFeedbackPage() {
               value={reviewUrl}
               onChange={(e) => setReviewUrl(e.target.value)}
               placeholder="https://g.page/r/..."
-              className="sv-input-light"
+              className="sv-input-light min-h-11"
             />
-            <button type="submit" className="sv-btn sv-btn-wine">
+            <button type="submit" className="sv-btn sv-btn-wine min-h-11 w-full sm:w-auto">
               Save link
             </button>
             {saved && <p className="text-sm text-[#16a34a]">{saved}</p>}
@@ -84,10 +84,10 @@ export default function StaffFeedbackPage() {
 
       <div className="space-y-3">
         {summary?.recent.map((f) => (
-          <div key={f.id} className="sv-light p-5">
-            <div className="flex justify-between text-sm">
-              <span className="font-semibold text-[#35131f]">{f.customer.name}</span>
-              <span className="text-[#b23c59]">
+          <div key={f.id} className="sv-light p-4 sm:p-5">
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate font-semibold text-[#35131f]">{f.customer.name}</span>
+              <span className="shrink-0 text-[#b23c59]">
                 {'★'.repeat(f.rating)}
                 <span className="text-[#d9c3c9]">{'☆'.repeat(5 - f.rating)}</span>
               </span>

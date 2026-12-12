@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Manrope, Inter } from 'next/font/google';
 import './globals.css';
 import './theme.css';
@@ -10,6 +10,14 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 export const metadata: Metadata = {
   title: 'ServX',
   description: 'Restaurant customer engagement',
+};
+
+// viewport-fit=cover lets env(safe-area-inset-*) return real iPhone notch and home-bar spacing.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#4b0f1e',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

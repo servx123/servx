@@ -70,7 +70,7 @@ export default function BrandingPage() {
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <form onSubmit={handleSave} className="sv-kpi space-y-5 p-6">
+        <form onSubmit={handleSave} className="sv-kpi space-y-5 p-4 sm:p-6">
           <label className="block">
             <span className="text-sm text-[#f7d6dc]">Restaurant name</span>
             <input
@@ -80,7 +80,7 @@ export default function BrandingPage() {
               maxLength={80}
               value={form.name}
               onChange={(e) => update('name', e.target.value)}
-              className="sv-input mt-1"
+              className="sv-input mt-1 min-h-11"
             />
           </label>
 
@@ -106,7 +106,7 @@ export default function BrandingPage() {
               placeholder="https://example.com/logo.png"
               value={form.logoUrl ?? ''}
               onChange={(e) => update('logoUrl', e.target.value)}
-              className="sv-input mt-1"
+              className="sv-input mt-1 min-h-11"
             />
             <span className="mt-1 block text-xs text-[#e7b9c5]">File uploads come later with object storage.</span>
           </label>
@@ -119,12 +119,12 @@ export default function BrandingPage() {
               rows={3}
               value={form.welcomeMessage ?? ''}
               onChange={(e) => update('welcomeMessage', e.target.value)}
-              className="sv-input mt-1"
+              className="sv-input mt-1 min-h-11"
             />
           </label>
 
           {canEdit ? (
-            <button type="submit" disabled={saving} className="sv-btn">
+            <button type="submit" disabled={saving} className="sv-btn min-h-11 w-full sm:w-auto">
               {saving ? 'Saving…' : 'Save branding'}
             </button>
           ) : (
@@ -135,14 +135,14 @@ export default function BrandingPage() {
         <div>
           <p className="mb-3 text-sm text-[#e7b9c5]">Preview</p>
           <div className="sv-light overflow-hidden">
-            <div className="px-6 py-5" style={{ background: `linear-gradient(120deg, #4b0f1e, ${form.brandColor}, #b23c59)` }}>
+            <div className="px-4 py-5 sm:px-6" style={{ background: `linear-gradient(120deg, #4b0f1e, ${form.brandColor}, #b23c59)` }}>
               <p className="text-lg font-bold text-white">{form.name || 'Your restaurant'}</p>
             </div>
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 p-4 sm:p-6">
               <p className="text-[#35131f]">
                 {form.welcomeMessage || 'Welcome! Browse the menu, request service, and earn rewards.'}
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <span className="rounded-full px-4 py-1.5 text-sm text-white" style={{ backgroundColor: form.brandColor }}>
                   Menu
                 </span>

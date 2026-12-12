@@ -60,7 +60,7 @@ export default function AuditPage() {
 
       <div className="sv-light divide-y divide-[#e7b9c5] p-2">
         {rows.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+          <div key={r.id} className="flex flex-col gap-1 px-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
             <div>
               <p className="font-semibold text-[#35131f]">
                 {LABEL[r.action] ?? r.action}
@@ -71,7 +71,7 @@ export default function AuditPage() {
                 {details(r) ? ` · ${details(r)}` : ''}
               </p>
             </div>
-            <p className="text-xs text-[#806a72]">{new Date(r.createdAt).toLocaleString('en-IN')}</p>
+            <p className="text-xs text-[#806a72] sm:text-right">{new Date(r.createdAt).toLocaleString('en-IN')}</p>
           </div>
         ))}
       </div>
