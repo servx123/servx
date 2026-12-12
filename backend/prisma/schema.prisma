@@ -23,6 +23,12 @@ model Organization {
   logoUrl         String?
   welcomeMessage  String?
   googleReviewUrl String?
+  phone           String?
+  addressLine     String?
+  gstNumber       String?
+  defaultStaffRole String?
+  defaultOutletId String? @db.ObjectId
+  isPaused        Boolean?
   createdAt       DateTime       @default(now())
   outlets         Outlet[]
   staff           StaffUser[]

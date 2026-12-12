@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import { canManageRestaurant, getStoredUser } from '@/lib/session';
 
@@ -28,6 +28,7 @@ export default function StaffPage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
   const [form, setForm] = useState({ name: '', username: '', email: '', role: 'WAITER' as Role, outletId: '' });
+  const defaultsRef = useRef<{ role: Role; outletId: string }>({ role: 'WAITER', outletId: '' });
 
   function fail(err: unknown) {
     setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Something went wrong' });
@@ -48,6 +49,13 @@ export default function StaffPage() {
     setIsOwner(user?.role === 'OWNER');
     setCurrentUserId(user?.id ?? null);
     load().catch(fail);
+    apiFetch<{ defaultStaffRole: string | null; defaultOutletId: string | null }>('/organizations/me')
+      .then((org) => {
+        const d = { role: (org.defaultStaffRole as Role) ?? 'WAITER', outletId: org.defaultOutletId ?? '' };
+        defaultsRef.current = d;
+        setForm((f) => ({ ...f, role: d.role, outletId: d.outletId }));
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -65,7 +73,7 @@ export default function StaffPage() {
         }),
       });
       setCreated({ username: result.staff.username ?? form.username, password: result.temporaryPassword });
-      setForm({ name: '', username: '', email: '', role: 'WAITER', outletId: '' });
+      setForm({ name: '', username: '', email: '', role: defaultsRef.current.role, outletId: defaultsRef.current.outletId });
       setNotice({ type: 'ok', text: 'Staff member added.' });
       await load();
     } catch (err) {

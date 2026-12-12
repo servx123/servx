@@ -10,6 +10,16 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 export const metadata: Metadata = {
   title: 'ServX',
   description: 'Restaurant customer engagement',
+  applicationName: 'ServX',
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'ServX',
+    statusBarStyle: 'black-translucent',
+  },
 };
 
 // viewport-fit=cover lets env(safe-area-inset-*) return real iPhone notch and home-bar spacing.

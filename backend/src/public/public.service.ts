@@ -53,6 +53,9 @@ export class PublicService {
     if (!qr) {
       throw new NotFoundException('This QR code is no longer valid. Please ask staff for a new one.');
     }
+    if (qr.table.organization.isPaused) {
+      throw new ForbiddenException('This restaurant is not taking orders right now. Please ask staff for help.');
+    }
     return qr.table;
   }
 

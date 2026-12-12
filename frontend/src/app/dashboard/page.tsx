@@ -133,11 +133,11 @@ export default function DashboardPage() {
           </h1>
           <p className="mt-1 text-sm text-[#e7b9c5]">Here is what is happening at your restaurant.</p>
         </div>
-        <button className="sv-kpi flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-white hover:bg-[#7b2640]">
+        <div className="sv-kpi flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-white" title="Fixed to the last 14 days for now">
           <CalendarDays className="h-4 w-4 text-[#d9b77e]" />
           Last 14 days
           <ChevronDown className="h-4 w-4 text-[#e7b9c5]" />
-        </button>
+        </div>
       </div>
 
       {/* KPI cards: dark wine on the canvas */}
@@ -174,7 +174,14 @@ export default function DashboardPage() {
               <p className="text-[13px] text-[#806a72]">Last 14 days</p>
             </div>
           </div>
-          {hasSeries ? <LineChart series={series} /> : <EmptyChart />}
+          {hasSeries ? (
+            <>
+              <LineChart series={series} />
+              <ChartStats series={series} />
+            </>
+          ) : (
+            <EmptyChart />
+          )}
         </div>
 
         {/* Recent activity: light floating card */}
@@ -244,7 +251,38 @@ function EmptyChart() {
   );
 }
 
+function formatDay(d: string) {
+  const t = new Date(d);
+  return isNaN(t.getTime()) ? d : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+function ChartStats({ series }: { series: SeriesPoint[] }) {
+  const values = series.map(pointValue);
+  const total = values.reduce((a, b) => a + b, 0);
+  const average = values.length ? (total / values.length).toFixed(1) : '0';
+  let bestIndex = 0;
+  values.forEach((v, i) => {
+    if (v > values[bestIndex]) bestIndex = i;
+  });
+  const stats = [
+    { label: 'Served in period', value: total.toLocaleString('en-IN') },
+    { label: 'Daily average', value: average },
+    { label: 'Best day', value: `${values[bestIndex]} · ${formatDay(series[bestIndex].date)}` },
+  ];
+  return (
+    <dl className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+      {stats.map((st) => (
+        <div key={st.label} className="rounded-xl bg-[#fbe4ea] p-3">
+          <dt className="text-[11px] text-[#806a72] sm:text-xs">{st.label}</dt>
+          <dd className="mt-1 text-sm font-semibold text-[#35131f] sm:text-base" style={headingFont}>{st.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function LineChart({ series }: { series: SeriesPoint[] }) {
+  const [active, setActive] = useState<number | null>(null);
   const W = 640;
   const H = 240;
   const P = 24;
@@ -268,28 +306,55 @@ function LineChart({ series }: { series: SeriesPoint[] }) {
   const area = `${path} L ${pts[pts.length - 1][0]} ${H - P} L ${pts[0][0]} ${H - P} Z`;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full sm:h-64">
-      <defs>
-        <linearGradient id="sv-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#f7d6dc" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#f7d6dc" stopOpacity="0.15" />
-        </linearGradient>
-      </defs>
-      {[0, 1, 2, 3].map((g) => (
-        <line
-          key={g}
-          x1={P}
-          x2={W - P}
-          y1={P + (g * (H - P * 2)) / 3}
-          y2={P + (g * (H - P * 2)) / 3}
-          stroke="#f0dde2"
-        />
-      ))}
-      <path d={area} fill="url(#sv-fill)" />
-      <path d={path} fill="none" stroke="#b23c59" strokeWidth="3" strokeLinecap="round" />
-      {pts.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="4" fill="#ffffff" stroke="#b23c59" strokeWidth="2" />
-      ))}
-    </svg>
+    <div className="relative">
+      {active !== null && (
+        <div
+          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[#35101d] px-3 py-2 text-xs text-white shadow-lg"
+          style={{ left: `${(pts[active][0] / W) * 100}%` }}
+        >
+          <p className="text-[#e7b9c5]">{formatDay(series[active].date)}</p>
+          <p className="font-semibold">{values[active]} served</p>
+        </div>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full sm:h-64" onMouseLeave={() => setActive(null)}>
+        <defs>
+          <linearGradient id="sv-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="#f7d6dc" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#f7d6dc" stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+        {[0, 1, 2, 3].map((g) => (
+          <line
+            key={g}
+            x1={P}
+            x2={W - P}
+            y1={P + (g * (H - P * 2)) / 3}
+            y2={P + (g * (H - P * 2)) / 3}
+            stroke="#f0dde2"
+          />
+        ))}
+        <path d={area} fill="url(#sv-fill)" />
+        <path d={path} fill="none" stroke="#b23c59" strokeWidth="3" strokeLinecap="round" />
+        {pts.map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r={active === i ? 6 : 4} fill="#ffffff" stroke="#b23c59" strokeWidth="2" />
+            {/* Larger invisible target so taps and hovers are easy on phones. */}
+            <circle
+              cx={x}
+              cy={y}
+              r={22}
+              fill="transparent"
+              style={{ cursor: 'pointer' }}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => setActive(i)}
+            />
+          </g>
+        ))}
+      </svg>
+      <div className="mt-1 flex justify-between text-[11px] text-[#806a72]">
+        <span>{formatDay(series[0].date)}</span>
+        <span>{formatDay(series[series.length - 1].date)}</span>
+      </div>
+    </div>
   );
 }

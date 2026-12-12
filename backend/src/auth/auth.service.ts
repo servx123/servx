@@ -3,6 +3,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -11,6 +12,7 @@ import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateAccountDto } from './dto/update-account.dto';
 
 // After this many failed sign-ins for one email, that email is locked for a while.
 const MAX_FAILED_ATTEMPTS = 5;
@@ -66,6 +68,17 @@ export class AuthService {
     }
 
     attempts.delete(key);
+
+    if (user.role !== 'OWNER') {
+      const org = await this.prisma.organization.findUnique({
+        where: { id: user.organizationId },
+        select: { isPaused: true },
+      });
+      if (org?.isPaused) {
+        throw new ForbiddenException('This restaurant is paused right now. Ask the owner to resume it.');
+      }
+    }
+
     return this.issueSession(user);
   }
 
@@ -101,6 +114,32 @@ export class AuthService {
     });
 
     return this.issueSession(organization.staff[0]);
+  }
+
+  // Updates the signed-in user's own name and, if asked, their password.
+  async updateAccount(userId: string, dto: UpdateAccountDto) {
+    const user = await this.prisma.staffUser.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Your session has ended. Please sign in again.');
+    }
+
+    const data: { name?: string; passwordHash?: string } = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+
+    if (dto.newPassword !== undefined) {
+      const ok = await bcrypt.compare(dto.currentPassword ?? '', user.passwordHash);
+      if (!ok) {
+        throw new UnauthorizedException('Current password is incorrect');
+      }
+      data.passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    }
+
+    const updated = await this.prisma.staffUser.update({
+      where: { id: userId },
+      data,
+      select: { id: true, name: true, email: true, username: true, role: true, outletId: true },
+    });
+    return { user: updated };
   }
 
   private async issueSession(user: StaffUser) {

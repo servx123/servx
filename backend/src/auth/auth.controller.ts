@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { clearSessionCookie, setSessionCookie } from './cookie.util';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateAccountDto } from './dto/update-account.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 type RequestLike = {
@@ -45,6 +46,13 @@ export class AuthController {
   logout(@Res({ passthrough: true }) res: Response) {
     clearSessionCookie(res);
     return { ok: true };
+  }
+
+  // Signed-in users change their own name or password here.
+  @Patch('account')
+  @UseGuards(JwtAuthGuard)
+  updateAccount(@Req() req: { user: { sub: string } }, @Body() dto: UpdateAccountDto) {
+    return this.auth.updateAccount(req.user.sub, dto);
   }
 
   @Get('me')
