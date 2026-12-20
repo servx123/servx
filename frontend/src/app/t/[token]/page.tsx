@@ -1,9 +1,10 @@
 'use client';
-import { Suspense } from 'react';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { ArrowRight, Bell, ChevronDown, Gamepad2, Gift, LogOut, Star, Store, UtensilsCrossed, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { clearGuest, GuestSession, loadGuest, saveGuest } from '@/lib/guest';
 
@@ -26,19 +27,76 @@ type VerifyResponse = {
   outlet: { name: string };
   table: { name: string };
 };
+type GuestRequest = { id: string; type: string; status: string; note: string | null; createdAt: string };
 
-// Modules with an href are live. The rest are placeholders for later phases.
-const MODULES: { title: string; note: string; phase: string; href?: string; icon: string }[] = [
-  { title: 'Menu', note: 'Browse dishes and prices', phase: 'Phase 4', href: '/menu', icon: '🍽️' },
-  { title: 'Waiter Assistance', note: 'Call a waiter or ask for water', phase: 'Phase 5', href: '/assist', icon: '🔔' },
-  { title: 'Loyalty Card', note: 'Your points and rewards', phase: 'Phase 6', href: '/loyalty', icon: '💳' },
-  { title: 'Refer a Friend', note: 'Share your invite link', phase: 'Phase 7', href: '/refer', icon: '🎁' },
-  { title: 'Games', note: 'Play while you wait', phase: 'Phase 8', href: '/games', icon: '🎮' },
-  { title: 'Reviews & Feedback', note: 'Tell us how we did', phase: 'Phase 7', href: '/review', icon: '⭐' },
-];
+const STATUS_LABEL: Record<string, string> = {
+  OPEN: 'Submitted',
+  ACKNOWLEDGED: 'Accepted',
+  RESOLVED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+const SEEN_KEY = 'servx_seen_requests';
 
 function errorText(err: unknown) {
   return err instanceof Error ? err.message : 'Something went wrong';
+}
+
+function titleCase(value: string) {
+  return value
+    .toLowerCase()
+    .split('_')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ');
+}
+
+function timeAgo(iso: string) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  return `${Math.round(hrs / 24)} d ago`;
+}
+
+function readSeen(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSeen(ids: string[]) {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(ids.slice(-200)));
+  } catch {
+    // Storage can be blocked. The badge will simply show again.
+  }
+}
+
+// Loads this guest's waiter requests and refreshes them every 30 seconds.
+function useGuestRequests(token: string | null) {
+  const [items, setItems] = useState<GuestRequest[] | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const load = () =>
+      apiFetch<GuestRequest[]>('/guest/assist', { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => {
+          if (!cancelled) setItems(r);
+        })
+        .catch(() => {
+          // Keep the last list on screen if a refresh fails.
+        });
+    load();
+    const id = setInterval(load, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [token]);
+  return items;
 }
 
 function GuestEntryContent() {
@@ -121,28 +179,15 @@ function GuestEntryContent() {
     );
   }
 
-  const brand = scan.restaurant.brandColor;
-
   return (
     <Shell>
-      {/* Hero: burgundy to rose gradient, tinted with the restaurant's brand colour */}
-      <header
-        className="relative overflow-hidden rounded-3xl p-6 text-white shadow-xl"
-        style={{ background: `linear-gradient(120deg, #4b0f1e, ${brand}, #b23c59)` }}
-      >
-        <p className="text-xs uppercase tracking-widest text-[#f7d6dc]">
-          {scan.outlet.name} · Table {scan.table.name}
-        </p>
-        <h1 className="sv-title mt-1 leading-tight text-white">{scan.restaurant.name}</h1>
-        {scan.restaurant.welcomeMessage && (
-          <p className="mt-2 text-sm text-[#f7d6dc]">{scan.restaurant.welcomeMessage}</p>
-        )}
-      </header>
+      <TopBar scan={scan} guestToken={guest?.token ?? null} />
 
       <div className="mt-6">
         {guest ? (
           <Home
             guestName={guest.name}
+            restaurantName={scan.restaurant.name}
             onSignOut={() => {
               clearGuest();
               setGuest(null);
@@ -163,7 +208,155 @@ function GuestEntryContent() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto min-h-screen max-w-md p-5 pb-12">{children}</main>;
+  return <main className="mx-auto min-h-screen max-w-md px-5 pt-5 pb-[max(3rem,env(safe-area-inset-bottom))]">{children}</main>;
+}
+
+// Logo on the left, restaurant and table in the centre, notification bell on the right.
+function TopBar({ scan, guestToken }: { scan: ScanInfo; guestToken: string | null }) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [seen, setSeen] = useState<string[]>([]);
+  const items = useGuestRequests(guestToken);
+
+  useEffect(() => {
+    setSeen(readSeen());
+  }, []);
+
+  const unread = (items ?? []).filter((r) => r.status !== 'OPEN' && !seen.includes(r.id)).length;
+
+  function openNotifications() {
+    const ids = (items ?? []).map((r) => r.id);
+    const next = Array.from(new Set([...seen, ...ids]));
+    writeSeen(next);
+    setSeen(next);
+    setNotifOpen(true);
+  }
+
+  return (
+    <>
+      <header className="flex items-center gap-3">
+        <span className="shrink-0 text-2xl font-extrabold tracking-tight text-white" style={{ fontFamily: 'var(--font-manrope), sans-serif' }}>
+          Serv<span className="text-[#e8557a]">X</span>
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setInfoOpen(true)}
+          aria-label={`${scan.restaurant.name}, ${scan.outlet.name}, table ${scan.table.name}. Show details`}
+          className="sv-kpi flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 text-left text-white"
+        >
+          <Store className="h-5 w-5 shrink-0 text-[#d9b77e]" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{scan.restaurant.name}</span>
+            <span className="block truncate text-xs text-[#e7b9c5]">
+              {scan.outlet.name} · Table {scan.table.name}
+            </span>
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-[#e7b9c5]" aria-hidden />
+        </button>
+
+        {guestToken && (
+          <button
+            type="button"
+            onClick={openNotifications}
+            aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-[#2a0b15]/60 text-white"
+          >
+            <Bell className="h-5 w-5" aria-hidden />
+            {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#e8557a] ring-2 ring-[#2a0b15]" />}
+          </button>
+        )}
+      </header>
+
+      {infoOpen && <InfoSheet scan={scan} onClose={() => setInfoOpen(false)} />}
+      {notifOpen && <NotificationsSheet items={items} onClose={() => setNotifOpen(false)} />}
+    </>
+  );
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <>
+      <button type="button" aria-label="Close" onClick={onClose} className="fixed inset-0 z-40 bg-black/60" />
+      <div
+        role="dialog"
+        aria-label={title}
+        className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[80dvh] max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-[#3a1020] p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-2xl"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-lg font-bold text-white">{title}</p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid h-11 w-11 place-items-center rounded-full text-[#e7b9c5] hover:bg-white/5"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+function InfoSheet({ scan, onClose }: { scan: ScanInfo; onClose: () => void }) {
+  return (
+    <Sheet title="Restaurant details" onClose={onClose}>
+      <dl className="space-y-3 text-sm">
+        <div>
+          <dt className="text-[#e7b9c5]">Restaurant</dt>
+          <dd className="font-semibold text-white">{scan.restaurant.name}</dd>
+        </div>
+        <div>
+          <dt className="text-[#e7b9c5]">Branch</dt>
+          <dd className="font-semibold text-white">{scan.outlet.name}</dd>
+        </div>
+        <div>
+          <dt className="text-[#e7b9c5]">Table</dt>
+          <dd className="font-semibold text-white">{scan.table.name}</dd>
+        </div>
+      </dl>
+      <p className="mt-4 text-xs text-[#e7b9c5]">
+        Your table comes from the QR code you scanned and can’t be changed here.
+      </p>
+    </Sheet>
+  );
+}
+
+function NotificationsSheet({ items, onClose }: { items: GuestRequest[] | null; onClose: () => void }) {
+  return (
+    <Sheet title="Service updates" onClose={onClose}>
+      {items === null ? (
+        <p className="py-6 text-center text-sm text-[#e7b9c5]">Loading…</p>
+      ) : items.length === 0 ? (
+        <p className="py-6 text-center text-sm text-[#e7b9c5]">No requests yet. Waiter updates appear here.</p>
+      ) : (
+        <ul className="divide-y divide-white/10">
+          {items.map((r) => (
+            <li key={r.id} className="flex items-start justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">{titleCase(r.type)}</p>
+                {r.note && <p className="truncate text-xs text-[#e7b9c5]">{r.note}</p>}
+                <p className="text-xs text-[#c79aa6]">{timeAgo(r.createdAt)}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-[#f7d6dc]">
+                {STATUS_LABEL[r.status] ?? titleCase(r.status)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
 }
 
 function Register({
@@ -240,38 +433,156 @@ function Register({
   );
 }
 
-function Home({ guestName, onSignOut }: { guestName: string; onSignOut: () => void }) {
+function Home({
+  guestName,
+  restaurantName,
+  onSignOut,
+}: {
+  guestName: string;
+  restaurantName: string;
+  onSignOut: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+
   return (
-    <div className="space-y-5">
-      <p className="text-lg text-white">Hi {guestName} 👋</p>
+    <div className="space-y-4">
+      {/* Welcome: restaurant photo on the right, faded into the burgundy background */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#2a0b15]/60 p-5">
+        <div
+          aria-hidden
+          className="absolute inset-y-0 right-0 w-3/5 bg-cover bg-center opacity-70"
+          style={{ backgroundImage: "url('/auth/bg-desktop.jpg')" }}
+        />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#2a0b15] via-[#2a0b15]/85 to-[#2a0b15]/20" />
+        <div className="relative">
+          <p className="text-2xl font-bold text-white">Hi {guestName} 👋</p>
+          <p className="mt-1 text-base text-[#f7d6dc]">
+            Welcome to <span className="font-semibold text-[#e8557a]">{restaurantName}</span>
+          </p>
+          <p className="mt-2 max-w-[70%] text-sm leading-relaxed text-[#e7b9c5]">
+            Explore our menu, get assistance, earn rewards and more.
+          </p>
+        </div>
+      </section>
+
+      {/* Primary action: the menu */}
+      <Link
+        href="/menu"
+        className="sv-kpi block overflow-hidden p-4 transition active:scale-[0.99] sm:p-5"
+      >
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <UtensilsCrossed className="h-6 w-6 text-[#e07a94]" aria-hidden />
+            <p className="mt-2 text-lg font-bold text-white">Browse Our Menu</p>
+            <p className="mt-1 text-sm text-[#f7d6dc]">Explore dishes, prices and special offers.</p>
+            <span className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#e07a94] to-[#b23c59] px-5 text-sm font-semibold text-white shadow-lg shadow-[#b23c59]/30">
+              View Menu <ArrowRight className="h-4 w-4" aria-hidden />
+            </span>
+          </div>
+          <div
+            aria-hidden
+            className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#e07a94]/40 to-[#4b0f1e] text-5xl"
+          >
+            🍝
+          </div>
+        </div>
+      </Link>
 
       <div className="grid grid-cols-2 gap-3">
-        {MODULES.map((module) => {
-          const content = (
-            <>
-              <div className="mb-2 text-2xl">{module.icon}</div>
-              <p className="font-semibold text-[#35131f]">{module.title}</p>
-              <p className="mt-1 text-xs text-[#806a72]">{module.note}</p>
-              {!module.href && <p className="mt-3 text-xs text-[#a18b92]">Coming in {module.phase}</p>}
-            </>
-          );
-
-          return module.href ? (
-            <Link key={module.title} href={module.href} className="sv-blush block p-4 transition hover:-translate-y-0.5">
-              {content}
-            </Link>
-          ) : (
-            <div key={module.title} className="sv-blush block p-4 opacity-70">
-              {content}
-            </div>
-          );
-        })}
+        <ActionCard href="/assist" icon={BellIcon} title="Waiter Assistance" note="Call a waiter or request service" />
+        <ActionCard href="/loyalty" icon={Gift} title="Loyalty Card" note="Track your points and rewards" />
+        <ActionCard href="/refer" icon={Gift} title="Refer a Friend" note="Invite friends and earn rewards" />
+        <ActionCard href="/games" icon={Gamepad2} title="Games" note="Play fun games while you wait" />
       </div>
 
-      <button onClick={onSignOut} className="w-full text-sm text-[#e7b9c5] underline">
-        Not you? Sign out on this device
-      </button>
+      <Link href="/review" className="sv-kpi flex min-h-16 items-center gap-4 p-4 transition active:scale-[0.99]">
+        <Star className="h-7 w-7 shrink-0 fill-[#d9b77e] text-[#d9b77e]" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-white">Reviews &amp; Feedback</span>
+          <span className="block text-xs text-[#e7b9c5]">Tell us about your experience</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-[#e7b9c5]" aria-hidden />
+      </Link>
+
+      <Link
+        href="/loyalty"
+        className="flex items-center gap-4 rounded-3xl bg-[#f7d6dc] p-4 text-[#35131f] shadow-lg transition active:scale-[0.99]"
+      >
+        <span className="text-4xl" aria-hidden>🎁</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold leading-tight text-[#8e2b44]">Earn Rewards with Every Visit!</span>
+          <span className="mt-1 block text-xs leading-snug text-[#5b3a44]">
+            Order, collect points and unlock exciting offers.
+          </span>
+        </span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#8e2b44] text-white">
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </span>
+      </Link>
+
+      <div className="pt-2 text-center">
+        {confirming ? (
+          <div className="space-y-3">
+            <p className="text-sm text-[#f7d6dc]">Sign out on this device? Your account is kept.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                className="min-h-11 rounded-xl border border-white/15 text-sm text-[#f7d6dc] hover:bg-white/5"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="min-h-11 rounded-xl bg-gradient-to-r from-[#e07a94] to-[#b23c59] text-sm font-semibold text-white"
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-[#e7b9c5] underline decoration-dotted"
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            Not you? Sign out on this device
+          </button>
+        )}
+      </div>
     </div>
+  );
+}
+
+// Lucide's bell icon, shown in the waiter card.
+const BellIcon: LucideIcon = Bell;
+
+function ActionCard({
+  href,
+  icon: Icon,
+  title,
+  note,
+}: {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  note: string;
+}) {
+  return (
+    <Link href={href} className="sv-kpi flex min-h-36 flex-col justify-between p-4 transition active:scale-[0.99]">
+      <div className="flex items-start justify-between">
+        <Icon className="h-6 w-6 text-[#e07a94]" aria-hidden />
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10">
+          <ArrowRight className="h-4 w-4 text-white" aria-hidden />
+        </span>
+      </div>
+      <div className="mt-3">
+        <p className="font-semibold text-white">{title}</p>
+        <p className="mt-1 text-xs leading-snug text-[#e7b9c5]">{note}</p>
+      </div>
+    </Link>
   );
 }
 
