@@ -32,6 +32,7 @@ import { apiFetch, TOKEN_KEY, USER_KEY } from '@/lib/api';
 import { getStoredUser, canManageRestaurant } from '@/lib/session';
 import { OrderRequestPopup } from '@/app/dashboard/_components/OrderRequestPopup';
 import { GlobalSearch } from '@/app/dashboard/_components/GlobalSearch';
+import { BrandLoader } from '@/components/BrandLoader';
 
 type Org = { name: string };
 type WaiterRequest = { status: string };
@@ -173,7 +174,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.replace('/login');
   }
 
-  if (!ready) return null;
+  if (!ready) return <BrandLoader />;
 
   const name = (user as { name?: string } | null)?.name ?? 'Owner';
   const role = (user as { role?: string } | null)?.role ?? 'OWNER';
