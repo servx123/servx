@@ -28,6 +28,7 @@ type VerifyResponse = {
   table: { name: string };
 };
 type GuestRequest = { id: string; type: string; status: string; note: string | null; createdAt: string };
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const STATUS_LABEL: Record<string, string> = {
   OPEN: 'Submitted',
@@ -111,6 +112,30 @@ function GuestEntryContent() {
     }
   }, [token]);
 
+  // Makes this table's page installable. The installed app opens straight back to this table.
+  useEffect(() => {
+    const existing = document.querySelector('link[rel="manifest"]');
+    const link = existing ?? document.createElement('link');
+    link.setAttribute('rel', 'manifest');
+    link.setAttribute('href', `/t/${encodeURIComponent(token)}/manifest.webmanifest`);
+    if (!existing) document.head.appendChild(link);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // Installing still works from the browser menu without the worker.
+      });
+    }
+  }, [token]);
+
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
   const [scan, setScan] = useState<ScanInfo | null>(null);
   const [guest, setGuest] = useState<GuestSession | null>(null);
   const [checking, setChecking] = useState(true);
@@ -188,6 +213,7 @@ function GuestEntryContent() {
           <Home
             guestName={guest.name}
             restaurantName={scan.restaurant.name}
+            installEvent={installEvent}
             onSignOut={() => {
               clearGuest();
               setGuest(null);
@@ -436,10 +462,12 @@ function Register({
 function Home({
   guestName,
   restaurantName,
+  installEvent,
   onSignOut,
 }: {
   guestName: string;
   restaurantName: string;
+  installEvent: BeforeInstallPromptEvent | null;
   onSignOut: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -464,6 +492,8 @@ function Home({
           </p>
         </div>
       </section>
+
+      <InstallCard event={installEvent} />
 
       {/* Primary action: the menu */}
       <Link
@@ -558,6 +588,53 @@ function Home({
 
 // Lucide's bell icon, shown in the waiter card.
 const BellIcon: LucideIcon = Bell;
+
+// Install prompt for Android and desktop Chrome, and a short guide for iPhone, which has no prompt.
+function InstallCard({ event }: { event: BeforeInstallPromptEvent | null }) {
+  const [standalone, setStandalone] = useState(true);
+  const [ios, setIos] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { standalone?: boolean };
+    setStandalone(window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true);
+    setIos(/iPhone|iPad|iPod/.test(navigator.userAgent));
+  }, []);
+
+  if (standalone || done) return null;
+
+  async function install() {
+    if (!event) return;
+    await event.prompt();
+    const choice = await event.userChoice;
+    if (choice.outcome === 'accepted') setDone(true);
+  }
+
+  return (
+    <section className="sv-kpi flex items-center gap-3 p-4">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-lg" aria-hidden>📲</span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-white">Add ServX to your phone</p>
+        <p className="mt-0.5 text-xs text-[#e7b9c5]">
+          {event
+            ? 'Open the menu and service faster next time.'
+            : ios
+              ? 'Tap Share, then “Add to Home Screen”.'
+              : 'Open your browser menu and choose “Install app” or “Add to Home screen”.'}
+        </p>
+      </div>
+      {event && (
+        <button
+          type="button"
+          onClick={install}
+          className="min-h-11 shrink-0 rounded-xl bg-gradient-to-r from-[#e07a94] to-[#b23c59] px-4 text-sm font-semibold text-white"
+        >
+          Install
+        </button>
+      )}
+    </section>
+  );
+}
 
 function ActionCard({
   href,
