@@ -33,6 +33,7 @@ import { getStoredUser, canManageRestaurant } from '@/lib/session';
 import { OrderRequestPopup } from '@/app/dashboard/_components/OrderRequestPopup';
 import { GlobalSearch } from '@/app/dashboard/_components/GlobalSearch';
 import { BrandLoader } from '@/components/BrandLoader';
+import { OwnerInstallCard } from '@/components/OwnerInstallCard';
 
 type Org = { name: string };
 type WaiterRequest = { status: string };
@@ -324,7 +325,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           onClose={() => setSearchOpen(false)}
           pages={groups.flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label, group: g.title })))}
         />
-        <main className="flex-1 p-4 pb-28 md:p-7 md:pb-7">{children}</main>
+        <main className="flex-1 p-4 pb-28 md:p-7 md:pb-7"><OwnerInstallCard />{children}</main>
       </div>
 
       {/* Phone bottom navigation. Hidden from tablets and desktops. */}
