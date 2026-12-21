@@ -58,6 +58,7 @@ export class AuthService {
         where: { staffCode: businessCode.trim().toUpperCase() },
         select: { id: true },
       });
+      console.log('[login-debug] business code matched an organization:', !!org);
       if (org) {
         user = await this.prisma.staffUser.findFirst({
           where: {
@@ -72,6 +73,7 @@ export class AuthService {
       });
     }
 
+    console.log('[login-debug] account found:', !!user, 'active:', user?.isActive ?? null, 'role:', user?.role ?? null);
     // Same error for unknown email, wrong password or inactive account,
     // so the response doesn't reveal which accounts exist.
     if (!user || !user.isActive) {
@@ -80,6 +82,7 @@ export class AuthService {
     }
 
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    console.log('[login-debug] password matches:', passwordMatches);
     if (!passwordMatches) {
       this.recordFailure(lockKey);
       throw new UnauthorizedException('Invalid username or password');
