@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
-import { Apple, ArrowLeft, ArrowRight, Building2, Mail, User, UserPlus, LogIn } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Mail, User, UserPlus, LogIn } from 'lucide-react';
 import { apiFetch, TOKEN_KEY, USER_KEY } from '@/lib/api';
 import { AuthLayout, authCard, authInput, authLabel, authPrimary, authSecondary } from './_components/AuthLayout';
 import { PasswordInput } from './_components/PasswordInput';
@@ -166,20 +166,6 @@ export default function LoginPage() {
             </>
           )}
 
-          {!isSignup && (
-            <label className="block">
-              <span className={authLabel}>Business code (staff only)</span>
-              <input
-                value={businessCode}
-                onChange={(e) => setBusinessCode(e.target.value.toUpperCase().slice(0, 5))}
-                placeholder="5-character code from your owner"
-                maxLength={5}
-                autoComplete="off"
-                className={`${authInput} uppercase tracking-widest`}
-              />
-            </label>
-          )}
-
           <label className="block">
             <span className={authLabel}>{isSignup ? 'Business email' : 'Username or email'}</span>
             <span className="relative block">
@@ -283,6 +269,31 @@ export default function LoginPage() {
             </p>
           )}
 
+          {!isSignup && (
+            <div className="space-y-1.5">
+              <span className={authLabel}>Business code (staff only)</span>
+              <div className="relative flex w-fit gap-1.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="grid h-10 w-9 place-items-center rounded-lg border border-white/10 bg-[#1a0610]/60 text-sm font-semibold uppercase text-white"
+                  >
+                    {businessCode[i] ?? ''}
+                  </span>
+                ))}
+                <input
+                  value={businessCode}
+                  onChange={(e) => setBusinessCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))}
+                  aria-label="Business code, 5 characters"
+                  maxLength={5}
+                  autoComplete="off"
+                  inputMode="text"
+                  className="absolute inset-0 h-full w-full cursor-text opacity-0"
+                />
+              </div>
+            </div>
+          )}
+
           <button type="submit" disabled={loading || (isSignup && !signupReady)} className={authPrimary}>
             {loading
               ? isSignup
@@ -298,29 +309,6 @@ export default function LoginPage() {
             <p className="text-center text-xs text-[#c79aa6]">You become the owner. You can add outlets, tables and staff after signing in.</p>
           )}
 
-          {!isSignup && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-3 text-[11px] text-[#c79aa6]">
-                <span className="h-px flex-1 bg-white/10" /> or continue with <span className="h-px flex-1 bg-white/10" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <button type="button" disabled title="Google sign-in isn't set up yet" className={authSecondary}>
-                  <span className="text-base font-bold">
-                    <span className="text-[#4285F4]">G</span>
-                    <span className="text-[#EA4335]">o</span>
-                    <span className="text-[#FBBC05]">o</span>
-                    <span className="text-[#4285F4]">g</span>
-                    <span className="text-[#34A853]">l</span>
-                    <span className="text-[#EA4335]">e</span>
-                  </span>
-                </button>
-                <button type="button" disabled title="Apple sign-in isn't set up yet" className={authSecondary}>
-                  <Apple className="h-4 w-4" /> Apple
-                </button>
-              </div>
-              <p className="text-center text-[11px] text-[#c79aa6]">Google and Apple sign-in aren&apos;t set up yet.</p>
-            </div>
-          )}
         </form>
       )}
 
