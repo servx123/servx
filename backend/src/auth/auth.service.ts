@@ -13,6 +13,7 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
+import { ensureStaffCode, generateUniqueStaffCode } from '../common/staff-code.util';
 
 // After this many failed sign-ins for one email, that email is locked for a while.
 const MAX_FAILED_ATTEMPTS = 5;
@@ -37,9 +38,11 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async login(identifier: string, password: string) {
+  async login(identifier: string, password: string, businessCode?: string) {
     const key = normalise(identifier);
-    const state = attempts.get(key);
+    // Lock out per business, so one restaurant's failures don't block another's.
+    const lockKey = businessCode ? `${businessCode.trim().toUpperCase()}:${key}` : key;
+    const state = attempts.get(lockKey);
     if (state && state.lockedUntil > Date.now()) {
       throw new HttpException(
         `Too many failed attempts. Try again in ${LOCK_MINUTES} minutes.`,
@@ -47,27 +50,43 @@ export class AuthService {
       );
     }
 
-    // Staff sign in with their username. Owners can also use the email they signed up with.
-    const user = await this.prisma.staffUser.findFirst({
-      where: {
-        OR: [{ username: key }, { email: { in: [key, identifier.trim()] } }],
-      },
-    });
+    // Staff sign in with their username and the business code, so the search stays inside one business.
+    // Owners sign in with the email they signed up with and need no code.
+    let user: StaffUser | null = null;
+    if (businessCode) {
+      const org = await this.prisma.organization.findFirst({
+        where: { staffCode: businessCode.trim().toUpperCase() },
+        select: { id: true },
+      });
+      if (org) {
+        user = await this.prisma.staffUser.findFirst({
+          where: {
+            organizationId: org.id,
+            OR: [{ username: key }, { email: { in: [key, identifier.trim()] } }],
+          },
+        });
+      }
+    } else {
+      user = await this.prisma.staffUser.findFirst({
+        where: { email: { in: [key, identifier.trim()] } },
+      });
+    }
 
     // Same error for unknown email, wrong password or inactive account,
     // so the response doesn't reveal which accounts exist.
     if (!user || !user.isActive) {
-      this.recordFailure(key);
+      this.recordFailure(lockKey);
       throw new UnauthorizedException('Invalid username or password');
     }
 
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches) {
-      this.recordFailure(key);
+      this.recordFailure(lockKey);
       throw new UnauthorizedException('Invalid username or password');
     }
 
-    attempts.delete(key);
+    attempts.delete(lockKey);
+    if (user.role === 'OWNER') await ensureStaffCode(this.prisma, user.organizationId);
 
     if (user.role !== 'OWNER') {
       const org = await this.prisma.organization.findUnique({
@@ -99,6 +118,7 @@ export class AuthService {
       data: {
         name: restaurantName,
         slug: await this.uniqueSlug(restaurantName),
+        staffCode: await generateUniqueStaffCode(this.prisma),
         outlets: { create: { name: 'Main outlet' } },
         staff: {
           create: {

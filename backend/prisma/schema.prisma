@@ -26,6 +26,7 @@ model Organization {
   phone           String?
   addressLine     String?
   gstNumber       String?
+  staffCode       String?
   defaultStaffRole String?
   defaultOutletId String? @db.ObjectId
   isPaused        Boolean?

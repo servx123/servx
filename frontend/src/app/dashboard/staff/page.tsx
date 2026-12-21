@@ -27,6 +27,7 @@ export default function StaffPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
+  const [code, setCode] = useState('');
   const [form, setForm] = useState({ name: '', username: '', email: '', role: 'WAITER' as Role, outletId: '' });
   const defaultsRef = useRef<{ role: Role; outletId: string }>({ role: 'WAITER', outletId: '' });
 
@@ -49,6 +50,7 @@ export default function StaffPage() {
     setIsOwner(user?.role === 'OWNER');
     setCurrentUserId(user?.id ?? null);
     load().catch(fail);
+    apiFetch<{ code: string }>('/staff/code').then((r) => setCode(r.code)).catch(() => {});
     apiFetch<{ defaultStaffRole: string | null; defaultOutletId: string | null }>('/organizations/me')
       .then((org) => {
         const d = { role: (org.defaultStaffRole as Role) ?? 'WAITER', outletId: org.defaultOutletId ?? '' };
@@ -97,6 +99,18 @@ export default function StaffPage() {
         <h1 className="sv-title">Staff</h1>
         <p className="sv-subtitle">Add team members, choose their role, and assign them to an outlet.</p>
       </div>
+
+      {code && (
+        <div className="sv-light flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <p className="text-sm text-[#806a72]">Business code for staff sign-in</p>
+            <p className="text-2xl font-bold tracking-[0.3em] text-[#35131f]">{code}</p>
+          </div>
+          <p className="text-sm text-[#806a72]">
+            Every staff member enters this same code with their username. Each one is assigned to an outlet below.
+          </p>
+        </div>
+      )}
 
       {notice && <p className={notice.type === 'ok' ? 'sv-ok' : 'sv-error'}>{notice.text}</p>}
 

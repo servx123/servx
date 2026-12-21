@@ -33,6 +33,7 @@ export default function LoginPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [login, setLogin] = useState('');
+  const [businessCode, setBusinessCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -73,7 +74,7 @@ export default function LoginPage() {
           })
         : await apiFetch<AuthResponse>('/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ login, password }),
+            body: JSON.stringify({ login, password, businessCode: businessCode.trim() || undefined }),
           });
       // Remove any token saved by an older version, then keep only the user details.
       localStorage.removeItem(TOKEN_KEY);
@@ -163,6 +164,20 @@ export default function LoginPage() {
                 </span>
               </label>
             </>
+          )}
+
+          {!isSignup && (
+            <label className="block">
+              <span className={authLabel}>Business code (staff only)</span>
+              <input
+                value={businessCode}
+                onChange={(e) => setBusinessCode(e.target.value.toUpperCase().slice(0, 5))}
+                placeholder="5-character code from your owner"
+                maxLength={5}
+                autoComplete="off"
+                className={`${authInput} uppercase tracking-widest`}
+              />
+            </label>
           )}
 
           <label className="block">

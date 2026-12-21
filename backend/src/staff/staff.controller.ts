@@ -15,6 +15,11 @@ type AuthedRequest = { user: { sub: string; orgId: string; role: string } };
 export class StaffController {
   constructor(private readonly staff: StaffService) {}
 
+  @Get('code')
+  code(@Req() req: AuthedRequest) {
+    return this.staff.code(req.user.orgId);
+  }
+
   @Get()
   list(@Req() req: AuthedRequest) {
     return this.staff.list(req.user.orgId);

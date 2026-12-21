@@ -10,6 +10,7 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { ensureStaffCode } from '../common/staff-code.util';
 
 type Actor = { sub: string; orgId: string; role: string };
 
@@ -28,6 +29,10 @@ const STAFF_SELECT = {
 export class StaffService {
   constructor(private readonly prisma: PrismaService) {}
 
+  code(orgId: string) {
+    return ensureStaffCode(this.prisma, orgId).then((code) => ({ code }));
+  }
+
   list(orgId: string) {
     return this.prisma.staffUser.findMany({
       where: { organizationId: orgId },
@@ -42,9 +47,9 @@ export class StaffService {
 
     const username = dto.username.trim().toLowerCase();
 
-    // Login accepts a username or an email, so a username must not match either one already in use.
+    // Usernames only need to be unique within this business, since sign-in uses the business code.
     const existing = await this.prisma.staffUser.findFirst({
-      where: { OR: [{ username }, { email: username }] },
+      where: { organizationId: actor.orgId, OR: [{ username }, { email: username }] },
     });
     if (existing) {
       throw new ConflictException('That username is already taken');
