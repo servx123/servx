@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -122,7 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       return;
     }
     // A waiter lands on the Floor, where each table shows the one next step.
-    if (u?.role === 'WAITER' && window.location.pathname === '/dashboard') {
+    if (u?.role === 'WAITER' && pathname === '/dashboard') {
       router.replace('/dashboard/floor');
       return;
     }
@@ -133,7 +133,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setUser(u);
     setReady(true);
     apiFetch<Org>('/organizations/me').then(setOrg).catch(() => {});
-  }, [router]);
+  }, [router, pathname]);
 
   // Live count of open waiter requests for the bell, nav badges and the menu. Refreshes every 10 seconds.
   useEffect(() => {
@@ -440,3 +440,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+
