@@ -475,11 +475,12 @@ export class OrdersService {
     });
   }
 
-  // The waiter confirms the guest has paid outside the app. This ends the table's visit.
-  async markBillPaid(actor: Actor, staffId: string, sessionId: string, method: string) {
+  // The waiter marks the bill settled after the guest has paid outside the app. This ends the table's visit.
+  // ServX does not take payments, so the method is optional and recorded only for reference.
+  async markBillPaid(actor: Actor, staffId: string, sessionId: string, method: string | null) {
     const allowed = ['CASH', 'UPI', 'CARD', 'OTHER'];
-    if (!allowed.includes(method)) {
-      throw new BadRequestException('Choose a payment method: cash, UPI, card or other.');
+    if (method && !allowed.includes(method)) {
+      throw new BadRequestException('Payment method must be cash, UPI, card or other, or left empty.');
     }
     const session = await this.prisma.tableSession.findFirst({
       where: {
@@ -503,7 +504,7 @@ export class OrdersService {
       where: { id: session.id },
       data: {
         paidAt: now,
-        paymentMethod: method,
+        paymentMethod: method || null,
         paidById: staffId,
         expiresAt: now,
         billSnapshot: bill as unknown as Prisma.InputJsonValue,
@@ -527,7 +528,7 @@ export class OrdersService {
       actorId: staffId,
       action: 'BILL_PAID',
       target: `Table ${paidAt?.name ?? ''}`.trim(),
-      detail: { method, totalPaise: bill.totalPaise ?? subtotal },
+      detail: { method: method || null, totalPaise: bill.totalPaise ?? subtotal },
     });
     return { paid: true, bill };
   }

@@ -93,15 +93,16 @@ export class OrdersController {
     return this.orders.openBills(req.user, outletId);
   }
 
-  // The waiter confirms payment, which happens outside the app.
-  @Post('bills/:sessionId/paid')
+  // The waiter marks the bill settled after the guest has paid at the counter (outside the app).
+  // The payment method is optional and only recorded for reference. 'paid' is kept as an alias.
+  @Post(['bills/:sessionId/settle', 'bills/:sessionId/paid'])
   @Roles('OWNER', 'MANAGER', 'WAITER')
-  async billPaid(
+  async billSettled(
     @Req() req: StaffRequest,
     @Param('sessionId') sessionId: string,
-    @Body() body: { method: string },
+    @Body() body: { method?: string | null },
   ) {
-    const result = await this.orders.markBillPaid(req.user, req.user.sub, sessionId, body?.method ?? '');
+    const result = await this.orders.markBillPaid(req.user, req.user.sub, sessionId, body?.method ?? null);
     this.realtime.notify(req.user.orgId);
     return result;
   }
