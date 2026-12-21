@@ -373,6 +373,39 @@ export default function DashboardPage() {
       {rangeError && <p className="text-sm text-[#e07a94]">{rangeError}</p>}
       {loadError && data && <p className="text-sm text-[#e07a94]">{loadError}. Showing the last loaded numbers.</p>}
 
+      {/* Do now: the open items that need the owner first. Hidden when nothing is open. */}
+      {data?.attention && data.attention.length > 0 && (
+        <section className="rounded-2xl bg-[#fbe4ea] p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-[17px] font-semibold text-[#35131f]" style={headingFont}>
+              Do now
+            </h2>
+            <span className="text-xs text-[#806a72]">
+              {data.attention.length} open {data.attention.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {data.attention.slice(0, 3).map((a) => (
+              <li key={a.id}>
+                <Link
+                  href={a.href}
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-white p-3 transition hover:bg-[#fff5f7]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#35131f]">{a.title}</p>
+                    <p className="truncate text-xs text-[#806a72]">{a.description}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#b23c59]" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {data.attention.length > 3 && (
+            <p className="mt-2 text-xs text-[#806a72]">{data.attention.length - 3} more are listed under Attention Required below.</p>
+          )}
+        </section>
+      )}
+
       {/* KPI cards: dark wine on the canvas */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {cards.map((c) => {
@@ -616,7 +649,7 @@ export default function DashboardPage() {
               <OpsStat label="Unavailable items" value={String(data.operations.menu.unavailable)} href="/dashboard/menu" />
               <OpsStat label="Active staff" value={String(data.operations.staff.active)} href="/dashboard/staff" />
             </dl>
-            <p className="mt-3 text-[11px] text-[#806a72]">Reservations, inventory and attendance aren’t tracked yet.</p>
+            <p className="mt-3 text-[11px] text-[#806a72]">Reservations and attendance aren’t tracked yet.</p>
           </div>
         </div>
       )}

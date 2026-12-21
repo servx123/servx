@@ -15,7 +15,7 @@ type Row = {
 const LABEL: Record<string, string> = {
   ORDER_PLACED: 'Order placed',
   ORDER_STATUS_CHANGED: 'Order status changed',
-  BILL_PAID: 'Payment confirmed',
+  BILL_PAID: 'Bill marked settled',
   QR_GENERATED: 'QR generated',
   QR_ROTATED: 'QR rotated',
   TABLE_DELETED: 'Table deleted',
@@ -26,7 +26,10 @@ const LABEL: Record<string, string> = {
 function details(r: Row): string {
   const d = r.detail ?? {};
   if (r.action === 'ORDER_STATUS_CHANGED') return `${String(d.from)} → ${String(d.to)}`;
-  if (r.action === 'BILL_PAID') return `Paid by ${String(d.method)}`;
+  if (r.action === 'BILL_PAID') {
+    const method = typeof d.method === 'string' && d.method ? ` (${d.method})` : '';
+    return `Settled${method}, paid outside ServX`;
+  }
   if (r.action === 'ORDER_PLACED') return `${String(d.items)} item line(s)`;
   return '';
 }

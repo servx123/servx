@@ -97,6 +97,10 @@ export default function KitchenPage() {
     router.replace('/login');
   }
 
+  const isLate = (o: KitchenOrder) =>
+    o.status !== 'READY' && now > 0 && (now - new Date(o.createdAt).getTime()) / 60000 >= LATE_MINUTES;
+  const lateCount = orders.filter(isLate).length;
+
   if (!ready) return null;
 
   return (
@@ -104,7 +108,7 @@ export default function KitchenPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="sv-title">Kitchen</h1>
-          <p className="sv-subtitle">Oldest orders first. Refreshes every 10 seconds.</p>
+          <p className="sv-subtitle">Late orders go to the top of each column. Refreshes every 10 seconds.</p>
         </div>
         <button onClick={signOut} className="sv-btn-light min-h-11 rounded-full px-5 py-2 text-sm">
           Sign out
@@ -113,9 +117,17 @@ export default function KitchenPage() {
 
       {error && <p className="sv-error">{error}</p>}
 
+      {lateCount > 0 && (
+        <div className="rounded-xl bg-[#b23c59] px-4 py-3 text-base font-semibold text-white">
+          {lateCount} order{lateCount === 1 ? ' is' : 's are'} late. Start {lateCount === 1 ? 'it' : 'them'} first.
+        </div>
+      )}
+
       <div className="grid gap-5 md:grid-cols-3 md:gap-6">
         {COLUMNS.map((col) => {
-          const rows = orders.filter((o) => col.statuses.includes(o.status));
+          const rows = orders
+            .filter((o) => col.statuses.includes(o.status))
+            .sort((a, b) => Number(isLate(b)) - Number(isLate(a)) || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
           return (
             <section key={col.title} className="space-y-3">
               <h2 className="sv-heading-light">
@@ -126,7 +138,7 @@ export default function KitchenPage() {
 
               {rows.map((o) => {
                 const waited = Math.max(0, Math.floor((now - new Date(o.createdAt).getTime()) / 60000));
-                const late = waited >= LATE_MINUTES && o.status !== 'READY';
+                const late = isLate(o);
                 const step = STEP[o.status];
                 return (
                   <div key={o.id} className="sv-light space-y-3 p-4 sm:p-5">
@@ -137,7 +149,7 @@ export default function KitchenPage() {
                           late ? 'bg-[#b23c59] text-white' : 'bg-[#f0c5d0] text-[#8e2b44]'
                         }`}
                       >
-                        {waited} min
+                        {late ? `Late · ${waited} min` : `${waited} min`}
                       </span>
                     </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { BrandLoader } from '@/components/BrandLoader';
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 
 import Link from 'next/link';
@@ -163,11 +164,7 @@ function GuestEntryContent() {
   }, [token]);
 
   if (checking) {
-    return (
-      <Shell>
-        <p className="text-[#e7b9c5]">Loading…</p>
-      </Shell>
-    );
+    return <BrandLoader />;
   }
 
   if (loadError || !scan) {

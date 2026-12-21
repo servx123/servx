@@ -10,6 +10,7 @@ import {
   ChefHat,
   ChevronDown,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Menu,
   Palette,
@@ -41,7 +42,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
 
 // Pages a waiter may open. Everything else is for owners and managers.
-const WAITER_HREFS = ['/dashboard/orders', '/dashboard/assist', '/dashboard/bills', '/dashboard/menu', '/dashboard/tables'];
+const WAITER_HREFS = ['/dashboard/orders', '/dashboard/assist', '/dashboard/bills', '/dashboard/menu', '/dashboard/floor'];
 
 // Sidebar structure. Labels follow the ServX information architecture.
 const NAV_GROUPS: NavGroup[] = [
@@ -53,10 +54,11 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Restaurant operations',
     items: [
       { href: '/dashboard/orders', label: 'Orders', icon: ReceiptText },
+      { href: '/dashboard/floor', label: 'Floor', icon: LayoutGrid },
       { href: '/dashboard/kitchen', label: 'Kitchen', icon: ChefHat },
       { href: '/dashboard/tables', label: 'Tables & QR', icon: QrCode },
       { href: '/dashboard/assist', label: 'Waiter Assistance', icon: BellRing },
-      { href: '/dashboard/bills', label: 'Bills & Payments', icon: Wallet },
+      { href: '/dashboard/bills', label: 'Bills', icon: Wallet },
       { href: '/dashboard/menu', label: 'Menu', icon: UtensilsCrossed },
     ],
   },
@@ -91,12 +93,12 @@ const NAV_GROUPS: NavGroup[] = [
 const MANAGER_BOTTOM: NavItem[] = [
   { href: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { href: '/dashboard/orders', label: 'Orders', icon: ReceiptText },
-  { href: '/dashboard/tables', label: 'Tables', icon: QrCode },
+  { href: '/dashboard/floor', label: 'Floor', icon: LayoutGrid },
   { href: '/kitchen', label: 'Kitchen', icon: ChefHat },
 ];
 const WAITER_BOTTOM: NavItem[] = [
+  { href: '/dashboard/floor', label: 'Floor', icon: LayoutGrid },
   { href: '/dashboard/orders', label: 'Orders', icon: ReceiptText },
-  { href: '/dashboard/tables', label: 'Tables', icon: QrCode },
   { href: '/dashboard/assist', label: 'Requests', icon: BellRing },
   { href: '/dashboard/bills', label: 'Bills', icon: Wallet },
 ];
@@ -119,9 +121,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace('/kitchen');
       return;
     }
-    // A waiter lands on Orders, not the owner dashboard.
+    // A waiter lands on the Floor, where each table shows the one next step.
     if (u?.role === 'WAITER' && window.location.pathname === '/dashboard') {
-      router.replace('/dashboard/orders');
+      router.replace('/dashboard/floor');
       return;
     }
     if (!u || !(canManageRestaurant(u.role) || u.role === 'WAITER')) {

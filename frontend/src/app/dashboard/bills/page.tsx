@@ -21,18 +21,10 @@ type Bill = {
   }[];
 };
 
-const METHODS: { value: string; label: string }[] = [
-  { value: 'CASH', label: 'Cash' },
-  { value: 'UPI', label: 'UPI' },
-  { value: 'CARD', label: 'Card' },
-  { value: 'OTHER', label: 'Other' },
-];
-
 const rupees = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
 
 export default function BillsPage() {
   const [bills, setBills] = useState<Bill[]>([]);
-  const [methods, setMethods] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -57,13 +49,13 @@ export default function BillsPage() {
     setBusyId(b.sessionId);
     setError('');
     try {
-      await apiFetch(`/orders/bills/${b.sessionId}/paid`, {
+      await apiFetch(`/orders/bills/${b.sessionId}/settle`, {
         method: 'POST',
-        body: JSON.stringify({ method: methods[b.sessionId] ?? 'CASH' }),
+        body: JSON.stringify({}),
       });
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not confirm the payment');
+      setError(e instanceof Error ? e.message : 'Could not mark the bill as settled');
     } finally {
       setBusyId(null);
     }
@@ -74,7 +66,7 @@ export default function BillsPage() {
       <div>
         <h1 className="sv-title">Bills</h1>
         <p className="sv-subtitle">
-          Confirm payment here once the guest has paid. Payment is taken outside the app.
+          Once a guest has paid the restaurant directly, mark their bill as settled. ServX does not take payments.
         </p>
       </div>
 
@@ -130,19 +122,8 @@ export default function BillsPage() {
             )}
 
             <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <select
-                value={methods[b.sessionId] ?? 'CASH'}
-                onChange={(e) => setMethods((m) => ({ ...m, [b.sessionId]: e.target.value }))}
-                className="sv-input-light min-h-11 w-full sm:w-auto"
-              >
-                {METHODS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    Paid by {m.label}
-                  </option>
-                ))}
-              </select>
               <button onClick={() => confirmPaid(b)} disabled={busyId === b.sessionId} className="sv-btn min-h-11 w-full py-2 text-sm sm:w-auto">
-                {busyId === b.sessionId ? 'Confirming…' : 'Payment received'}
+                {busyId === b.sessionId ? 'Saving…' : 'Mark as settled'}
               </button>
             </div>
           </div>
